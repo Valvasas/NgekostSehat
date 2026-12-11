@@ -1,0 +1,110 @@
+import { COPY } from '../content/copy';
+import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
+import type { Database } from '../types/db';
+import type { ApiResult, UserProfile } from '../types/domain';
+
+type ProfileRow = Database['public']['Tables']['profiles']['Row'];
+type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
+
+function mapProfileRow(row: ProfileRow): UserProfile {
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    sex: row.sex,
+    age: row.age,
+    heightCm: Number(row.height_cm),
+    weightKg: Number(row.weight_kg),
+    activityLevel: row.activity_level,
+    goal: row.goal,
+    monthlyBudgetIdr: row.monthly_budget_idr,
+    cityId: row.city_id ?? '',
+    updatedAt: row.updated_at,
+  };
+}
+
+/**
+ * Mengambil profil gizi pribadi milik user yang sedang login (dijaga RLS `id = auth.uid()`).
+ */
+export async function fetchMyProfile(): Promise<ApiResult<UserProfile | null>> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { data: null, error: COPY.errors.supabaseNotConfigured };
+  }
+
+  try {
+    const {
+      data: { user },
+      error: authErr,
+    } = await client.auth.getUser();
+    if (authErr || !user) {
+      return { data: null, error: COPY.errors.authRequired };
+    }
+
+    const { data, error } = await client
+      .from('profiles')
+      .select(
+        'id, display_name, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
+      )
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      return { data: null, error: toFriendlyErrorMessage(error) };
+    }
+
+    return { data: data ? mapProfileRow(data) : null, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyErrorMessage(err) };
+  }
+}
+
+export type SaveProfileInput = Omit<UserProfile, 'id' | 'updatedAt'>;
+
+/**
+ * Menyimpan atau memperbarui profil gizi pribadi user yang sedang login.
+ */
+export async function upsertMyProfile(input: SaveProfileInput): Promise<ApiResult<UserProfile>> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { data: null, error: COPY.errors.supabaseNotConfigured };
+  }
+
+  try {
+    const {
+      data: { user },
+      error: authErr,
+    } = await client.auth.getUser();
+    if (authErr || !user) {
+      return { data: null, error: COPY.errors.authRequired };
+    }
+
+    const payload: ProfileInsert = {
+      id: user.id,
+      display_name: input.displayName.trim(),
+      sex: input.sex,
+      age: Math.round(input.age),
+      height_cm: input.heightCm,
+      weight_kg: input.weightKg,
+      activity_level: input.activityLevel,
+      goal: input.goal,
+      monthly_budget_idr: Math.round(input.monthlyBudgetIdr),
+      city_id: input.cityId || null,
+    };
+
+    const { data, error } = await client
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id' })
+      .select(
+        'id, display_name, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
+      )
+      .single();
+
+    if (error) {
+      return { data: null, error: toFriendlyErrorMessage(error) };
+    }
+
+    return { data: mapProfileRow(data), error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyErrorMessage(err) };
+  }
+}
