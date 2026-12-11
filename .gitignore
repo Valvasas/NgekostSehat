@@ -1,0 +1,14 @@
+# Dependensi & hasil build
+node_modules/
+dist/
+coverage/
+
+# File environment rahasia (JANGAN PERNAH di-commit!)
+.env
+.env.*
+!.env.example
+
+# Cache lokal Supabase & log
+.supabase/
+*.log
+.DS_Store

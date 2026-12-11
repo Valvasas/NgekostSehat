@@ -1,0 +1,39 @@
+{
+  "name": "ngekossehat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NgekosSehat — Web app mobile-first perencana gizi & menu ramah budget untuk anak kost (IT Competition 2026).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint --no-error-on-unmatched-pattern src tests",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "seed:demo": "node --env-file-if-exists=.env scripts/create-demo-user.mjs",
+    "db:types": "npx supabase gen types typescript --local > src/types/db.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "chart.js": "^4.6.3",
+    "lucide": "^1.90.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
