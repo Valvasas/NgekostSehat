@@ -1,7 +1,7 @@
-import { COPY } from '../content/copy';
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, City, MenuIngredient, MenuItem } from '../types/domain';
+import { SAMPLE_CITIES, SAMPLE_MENUS } from './localStore';
 
 const CACHE_KEY_CITIES = 'ngekossehat:cache:cities:v1';
 const CACHE_KEY_MENUS_PREFIX = 'ngekossehat:cache:menus:v1:';
@@ -16,7 +16,7 @@ function saveCache<T>(key: string, data: T): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(data));
   } catch {
-    // Abaikan kegagalan kuota penyimpanan agar alur utama tetap lancar
+    // Abaikan kuota penyimpanan penuh
   }
 }
 
@@ -83,16 +83,16 @@ function mapMenuRow(row: MenuRow): MenuItem {
 
 /**
  * Mengambil daftar kota yang didukung beserta faktor indeks harga lokalnya.
- * Jika offline / fetch gagal, mengembalikan data cache `localStorage` bila tersedia.
+ * Bila Supabase belum dikonfigurasi, otomatis memakai katalog lokal.
  */
 export async function fetchCities(): Promise<ApiResult<City[]>> {
   const client = getSupabaseClient();
   if (!client) {
-    const cached = readCache<City[]>(CACHE_KEY_CITIES);
-    if (cached) {
-      return { data: cached, error: null, fromCache: true };
-    }
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    return {
+      data: [...SAMPLE_CITIES].sort((a, b) => a.name.localeCompare(b.name)),
+      error: null,
+      fromCache: false,
+    };
   }
 
   try {
@@ -123,18 +123,15 @@ export async function fetchCities(): Promise<ApiResult<City[]>> {
 
 /**
  * Mengambil daftar menu untuk satu kota.
- * Menggunakan fallback cache `localStorage` agar ramah offline sesuai Bagian 8 spesifikasi.
+ * Jika kota belum memiliki menu khusus sendiri (mis. Bandung/Jakarta), mengambil katalog dasar
+ * agar penyesuaian harga via `priceIndex` tetap berjalan lancar.
  */
 export async function fetchMenusByCity(cityId: string): Promise<ApiResult<MenuItem[]>> {
   const cacheKey = `${CACHE_KEY_MENUS_PREFIX}${cityId}`;
   const client = getSupabaseClient();
 
   if (!client) {
-    const cached = readCache<MenuItem[]>(cacheKey);
-    if (cached) {
-      return { data: cached, error: null, fromCache: true };
-    }
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    return { data: SAMPLE_MENUS, error: null, fromCache: false };
   }
 
   try {
@@ -154,7 +151,17 @@ export async function fetchMenusByCity(cityId: string): Promise<ApiResult<MenuIt
       return { data: null, error: toFriendlyErrorMessage(error) };
     }
 
-    const mapped = (data ?? []).map(mapMenuRow);
+    let mapped = (data ?? []).map(mapMenuRow);
+    if (mapped.length === 0) {
+      const { data: fallbackRows } = await client
+        .from('menus')
+        .select(
+          'id, city_id, name, meal_type, price_idr, kcal, protein_g, carbs_g, fat_g, ingredients, steps, tags, is_instant_noodle, verified, source',
+        )
+        .order('price_idr', { ascending: true });
+      mapped = (fallbackRows ?? []).map(mapMenuRow);
+    }
+
     saveCache(cacheKey, mapped);
     return { data: mapped, error: null, fromCache: false };
   } catch (err) {

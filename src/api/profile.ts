@@ -2,6 +2,7 @@ import { COPY } from '../content/copy';
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, UserProfile } from '../types/domain';
+import { getLocalProfile, getLocalUser, saveLocalProfile } from './localStore';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
@@ -23,12 +24,16 @@ function mapProfileRow(row: ProfileRow): UserProfile {
 }
 
 /**
- * Mengambil profil gizi pribadi milik user yang sedang login (dijaga RLS `id = auth.uid()`).
+ * Mengambil profil gizi pribadi milik user aktif (Supabase RLS atau localStore saat mode lokal).
  */
 export async function fetchMyProfile(): Promise<ApiResult<UserProfile | null>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    if (!localUser) {
+      return { data: null, error: null };
+    }
+    return { data: getLocalProfile(localUser.id), error: null };
   }
 
   try {
@@ -61,12 +66,17 @@ export async function fetchMyProfile(): Promise<ApiResult<UserProfile | null>> {
 export type SaveProfileInput = Omit<UserProfile, 'id' | 'updatedAt'>;
 
 /**
- * Menyimpan atau memperbarui profil gizi pribadi user yang sedang login.
+ * Menyimpan atau memperbarui profil gizi pribadi user yang sedang aktif.
  */
 export async function upsertMyProfile(input: SaveProfileInput): Promise<ApiResult<UserProfile>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    if (!localUser) {
+      return { data: null, error: COPY.errors.authRequired };
+    }
+    const saved = saveLocalProfile(localUser.id, input);
+    return { data: saved, error: null };
   }
 
   try {

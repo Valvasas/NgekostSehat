@@ -2,6 +2,7 @@ import { COPY } from '../content/copy';
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, MealLog, MealType } from '../types/domain';
+import { deleteLocalLog, getLocalLogs, getLocalUser, upsertLocalLog } from './localStore';
 
 type LogRow = Database['public']['Tables']['user_logs']['Row'];
 type LogInsert = Database['public']['Tables']['user_logs']['Insert'];
@@ -28,7 +29,11 @@ export async function fetchMyMealLogs(
 ): Promise<ApiResult<MealLog[]>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    if (!localUser) {
+      return { data: [], error: null };
+    }
+    return { data: getLocalLogs(localUser.id, startDate, endDate), error: null };
   }
 
   try {
@@ -72,7 +77,11 @@ export interface SaveMealLogInput {
 export async function upsertMyMealLog(input: SaveMealLogInput): Promise<ApiResult<MealLog>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    if (!localUser) {
+      return { data: null, error: COPY.errors.authRequired };
+    }
+    return { data: upsertLocalLog(localUser.id, input), error: null };
   }
 
   try {
@@ -115,7 +124,12 @@ export async function upsertMyMealLog(input: SaveMealLogInput): Promise<ApiResul
 export async function deleteMyMealLog(logId: string): Promise<ApiResult<null>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    if (!localUser) {
+      return { data: null, error: COPY.errors.authRequired };
+    }
+    deleteLocalLog(localUser.id, logId);
+    return { data: null, error: null };
   }
 
   try {

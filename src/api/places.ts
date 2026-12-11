@@ -2,6 +2,7 @@ import { COPY } from '../content/copy';
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, Place, PlaceType } from '../types/domain';
+import { addLocalPendingPlace, getLocalApprovedPlaces, getLocalUser } from './localStore';
 
 type PlaceRow = Database['public']['Tables']['places']['Row'];
 type PlaceInsert = Database['public']['Tables']['places']['Insert'];
@@ -27,7 +28,7 @@ function mapPlaceRow(row: PlaceRow): Place {
 export async function fetchApprovedPlaces(cityId?: string): Promise<ApiResult<Place[]>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    return { data: getLocalApprovedPlaces(cityId), error: null };
   }
 
   try {
@@ -72,7 +73,9 @@ export async function submitPlace(
 ): Promise<ApiResult<{ submitted: true }>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: null, error: COPY.errors.supabaseNotConfigured };
+    const localUser = getLocalUser();
+    addLocalPendingPlace(localUser?.id ?? 'guest', input);
+    return { data: { submitted: true }, error: null };
   }
 
   try {

@@ -7,13 +7,20 @@
 
 ## Status Pengerjaan Saat Ini
 
-Proyek saat ini berada pada **Akhir Fase 3 (Fondasi, Desain System, Logika + Tes Unit, dan Backend Supabase + RLS)**:
+Aplikasi **NgekosSehat** sudah aktif berjalan penuh end-to-end dengan **Dual-Mode Backend** (otomatis memakai **Supabase** ketika `.env` diisi, dan otomatis jatuh ke **Mode Demo Lokal** berbasis `localStorage` saat `.env` belum dikonfigurasi):
 
 - **Fase 0 — Fondasi:** Vite + TypeScript strict (MPA 8 halaman HTML), Tailwind CSS v4 (`@tailwindcss/vite`), font lokal `@fontsource`, ESLint + Prettier, struktur tim.
-- **Fase 1 — Design System & Komponen:** Token Figma (`docs/DESIGN_TOKENS.md`), CSS `@theme` di `src/styles/main.css`, copywriting terpusat (`src/content/copy.ts`), helper DOM bebas XSS (`src/lib/dom.ts`), dan komponen dasar (`button`, `input`, `chip`, `badge`, `mealCard`, `toast`, `bottomNav`, `skeleton`, `emptyState`).
-- **Fase 2 — Logika Inti + Unit Test:** Fungsi murni `gizi.ts`, `budget.ts`, dan `menu.ts` (`buildDailyPlan`) beserta unit test Vitest.
+- **Fase 1 — Design System & Komponen:** Token Figma (`docs/DESIGN_TOKENS.md`), CSS `@theme` di `src/styles/main.css`, copywriting terpusat (`src/content/copy.ts`), helper DOM bebas XSS (`src/lib/dom.ts`), ilustrasi SVG karakter (`src/components/illustrations.ts`), dan seluruh komponen dasar aksesibel.
+- **Fase 2 — Logika Inti + Unit Test:** Fungsi murni `gizi.ts`, `budget.ts`, dan `menu.ts` (`buildDailyPlan` + `listAlternativeMenusForSlot`) beserta unit test Vitest.
 - **Fase 3 — Backend Supabase & RLS:** SQL migrations (`cities`, `menus`, `places`, `user_logs`, `profiles`), RLS di semua tabel, 33 data menu contoh (`verified = false`, `source = 'sample'`), lapisan `src/api/`, script akun demo juri, dan tes integrasi RLS menggunakan Postgres (`@electric-sql/pglite`).
-- **Fase 4+ (Menunggu persetujuan):** Implementasi penuh 8 layar MVP, integrasi Chart.js dashboard, dan fitur bonus (_Lokasi_, _Rapor 90 Piring_).
+- **Fase 4 & Bonus — Web App Lengkap:**
+  - `index.html`: Landing desktop/mobile + kalkulator gizi tanpa daftar.
+  - `onboarding.html`: 3 slide cerita interaktif (dapat dilewati).
+  - `masuk.html`: Auth tab Masuk/Daftar + **1-klik Akun Demo Juri**.
+  - `profil-gizi.html` & `hasil.html`: Form profil gizi/kota/budget + hasil IMT Kemenkes, BMR, TDEE.
+  - `beranda.html`: Racik paket 3x makan, Detail Resep sheet, Ganti Menu sheet, Tandai Dimakan + Toast `Batal`, dan State Budget Terlalu Rendah (Mi Kriting vs Si Nasi).
+  - `dashboard.html`: KPI budget & piring, grafik interaktif **Chart.js** 7 hari, riwayat makan, dan modal **Rapor 90 Piring** dengan fitur unduh PNG.
+  - `lokasi.html`: Direktori warung/pasar, penjelasan indeks kota, form kontribusi (`pending`), dan konfirmasi Bu Tini.
 
 ---
 

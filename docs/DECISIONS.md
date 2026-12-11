@@ -76,3 +76,14 @@ Dokumen ini mencatat keputusan arsitektur, koreksi celah dari prompt/desain, dan
 - **Konteks:** Kebijakan RLS tabel `places` mengizinkan publik `SELECT` **hanya** untuk baris `status = 'approved'`, sedangkan user login `INSERT` wajib `status = 'pending'`.
 - **Celah yang dicegah:** Di Supabase JS, pemanggilan `.insert(...).select()` pada tabel `places` akan **gagal 403/42501** karena baris baru yang berstatus `'pending'` tidak lolos kebijakan `SELECT`!
 - **Keputusan:** Di `src/api/places.ts`, fungsi `submitPlaceContribution` sengaja hanya memanggil `.insert(...)` tanpa `.select()`, dan UI menampilkan halaman konfirmasi (`C4`) secara optimis.
+
+---
+
+## 9. Dual-Mode Data Layer (Supabase + Fallback Demo Lokal di `src/api/localStore.ts`)
+
+- **Konteks:** User ingin langsung mencoba website berjalan mulus saat ini sebelum `.env` Supabase Cloud diisi, sementara arsitektur `src/services/` dan `src/pages/` harus tetap rapi dan siap langsung beralih ke Supabase.
+- **Opsi yang dipertimbangkan:**
+  1. Memblokir seluruh halaman sampai `.env` Supabase terisi (menyulitkan demo cepat & review UI sekarang).
+  2. Menaruh data mock di dalam `pages/` (melanggar aturan pemisahan `api/` vs `pages/` dan menciptakan kode ganda saat migrasi ke Supabase).
+  3. Menempatkan `src/api/localStore.ts` di dalam lapisan `src/api/` dengan kontrak `{ data, error }` identik seperti query Supabase, aktif otomatis hanya saat `!isSupabaseConfigured()`.
+- **Pilihan:** **Opsi 3**. Begitu `.env` diisi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`, seluruh panggilan di `src/api/` otomatis beralih ke Supabase Postgres + RLS tanpa mengubah satu baris pun di `src/services/` atau `src/pages/`.

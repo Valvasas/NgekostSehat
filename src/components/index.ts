@@ -3,6 +3,14 @@ export { createBottomNav, type NavTabKey } from './bottomNav';
 export { createButton, type ButtonOptions, type ButtonVariant } from './button';
 export { createChip, type ChipOptions } from './chip';
 export { createEmptyState, type EmptyStateOptions } from './emptyState';
+export { createAppHeader, type AppHeaderOptions } from './header';
+export {
+  createBuTiniAvatar,
+  createLulusTanggalTuaStamp,
+  createMiKritingIllustration,
+  createRakaHeroIllustration,
+  createSiNasiIllustration,
+} from './illustrations';
 export { createInputField, type InputFieldHandle, type InputFieldOptions } from './input';
 export { createMealCard, type MealCardOptions } from './mealCard';
 export { createSkeletonList } from './skeleton';
