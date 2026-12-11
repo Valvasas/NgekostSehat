@@ -1,3 +1,98 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource/caveat/700.css';
+
+/*
+ * Token desain resmi NgekosSehat (Style Guide Figma 3:2 — "Soft, Friendly & Sketchy").
+ * Didaftarkan di @theme Tailwind v4 agar seluruh utilitas seperti bg-putih-nasi,
+ * font-hand, dan shadow-sketch-press tersedia otomatis.
+ */
+@theme {
+  /* --- Tipografi --- */
+  --font-sans:
+    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-hand: 'Caveat', cursive;
+
+  /* --- Palet Warna (60-30-10 + Nama Gaya Makanan) --- */
+  --color-putih-nasi: #f8fafc;
+  --color-putih-piring: #ffffff;
+  --color-hitam-kecap: #0f172a;
+  --color-hijau-kangkung: #059669;
+  --color-hijau-kangkung-tua: #047857;
+  --color-kuning-telur-dadar: #f59e0b;
+  --color-merah-sambal: #dc2626;
+  --color-biru-pantura: #0284c7;
+
+  /* --- Bayangan Sketch (Hard Offset, Tanpa Blur) --- */
+  --shadow-sketch-press: 2px 3px 0 0 #0f172a;
+  --shadow-sketch-press-active: 1px 1px 0 0 #0f172a;
+  --shadow-sketch-emerald: 4px 4px 0 0 #a7f3d0;
+  --shadow-sketch-amber: 4px 4px 0 0 #fde68a;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-putih-nasi);
+    color: var(--color-hitam-kecap);
+    scroll-behavior: smooth;
+  }
+
+  /* Focus ring konsisten dan kontras tinggi untuk navigasi keyboard */
+  :focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: 2px;
+  }
+}
+
+/* Utilitas komponen gaya Sketchy */
+.sketch-border {
+  border: 1.5px solid #0f172a;
+}
+
+.sketch-press {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-press);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.sketch-press:hover:not(:disabled) {
+  transform: translate(-0.5px, -0.5px);
+}
+
+.sketch-press:active:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow: var(--shadow-sketch-press-active);
+}
+
+.sketch-card-emerald {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-emerald);
+}
+
+.sketch-card-amber {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-amber);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hormati preferensi pengguna yang mengurangi animasi */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
