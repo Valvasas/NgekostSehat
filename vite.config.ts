@@ -20,6 +20,7 @@ export default defineConfig({
         beranda: resolve(import.meta.dirname, 'beranda.html'),
         dashboard: resolve(import.meta.dirname, 'dashboard.html'),
         lokasi: resolve(import.meta.dirname, 'lokasi.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
       },
     },
   },

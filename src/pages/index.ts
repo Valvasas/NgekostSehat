@@ -1,29 +1,52 @@
 import '../styles/main.css';
-import { ArrowRight, Calculator, Check, Compass, Sparkles, Utensils } from 'lucide';
-import { signInAsDemoJudge } from '../api/auth';
+import {
+  ArrowRight,
+  BarChart3,
+  Calculator,
+  Check,
+  ChefHat,
+  Compass,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Utensils,
+} from 'lucide';
+import { signInAsDemoAdmin, signInAsDemoJudge } from '../api/auth';
+import { fetchFoodPrices } from '../api/foodPrices';
 import {
   createBadge,
   createBuTiniAvatar,
   createButton,
+  createCurvedStepArrowSvg,
   createImtBadge,
   createInputField,
   createLulusTanggalTuaStamp,
   createMiKritingIllustration,
   createRakaHeroIllustration,
   createSiNasiIllustration,
+  createSketchUnderlineSvg,
+  createStorySceneSvg,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { formatAngka, formatKalori, formatRupiah } from '../lib/format';
 import { saveGuestDraft } from '../lib/guestDraft';
+import { animateNumber, initScrollReveals, triggerErrorShake } from '../lib/motion';
 import {
   calculateDailyBudget,
   calculateNutritionProfile,
   splitDailyBudget,
   splitDailyCalories,
 } from '../services';
-import type { ActivityLevel, ImtCategory, NutritionGoal, Sex } from '../types/domain';
+import type {
+  ActivityLevel,
+  FoodCommodityCategory,
+  FoodPriceItem,
+  ImtCategory,
+  NutritionGoal,
+  Sex,
+} from '../types/domain';
 
 const root = document.getElementById('app');
 
@@ -43,27 +66,17 @@ function createNavbar(): HTMLElement {
   const navLinks = createEl('div', {
     className: 'hidden items-center gap-6 md:flex',
     children: [
+      { label: 'Cerita Raka', href: '#cerita' },
+      { label: 'Fitur', href: '#fitur' },
+      { label: 'Kalkulator', href: '#kalkulator' },
+      { label: 'Harga Indramayu', href: '#harga-pangan' },
+    ].map((item) =>
       createEl('a', {
-        className: 'text-sm font-semibold text-slate-700 hover:text-emerald-700',
-        attrs: { href: '#cerita' },
-        text: 'Cerita Raka',
+        className: 'ui-tactile text-sm font-semibold text-slate-700 hover:text-emerald-700',
+        attrs: { href: item.href },
+        text: item.label,
       }),
-      createEl('a', {
-        className: 'text-sm font-semibold text-slate-700 hover:text-emerald-700',
-        attrs: { href: '#kalkulator' },
-        text: 'Kalkulator Gizi',
-      }),
-      createEl('a', {
-        className: 'text-sm font-semibold text-slate-700 hover:text-emerald-700',
-        attrs: { href: '#cara-kerja' },
-        text: 'Cara Kerja',
-      }),
-      createEl('a', {
-        className: 'text-sm font-semibold text-slate-700 hover:text-emerald-700',
-        attrs: { href: '/lokasi.html' },
-        text: 'Lokasi Warung',
-      }),
-    ],
+    ),
   });
 
   const authActions = createEl('div', {
@@ -71,12 +84,12 @@ function createNavbar(): HTMLElement {
     children: [
       createEl('a', {
         className:
-          'inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-slate-100',
+          'ui-tactile inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-slate-100',
         attrs: { href: '/masuk.html' },
         text: 'Masuk',
       }),
       createButton({
-        label: 'Mulai Gratis',
+        label: 'Mulai sekarang',
         variant: 'accent',
         icon: ArrowRight,
         iconPosition: 'right',
@@ -92,7 +105,7 @@ function createNavbar(): HTMLElement {
     children: [
       createEl('nav', {
         className: 'mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6',
-        attrs: { 'aria-label': 'Navigasi landing' },
+        attrs: { 'aria-label': 'Navigasi utama landing' },
         children: [brandLink, navLinks, authActions],
       }),
     ],
@@ -100,28 +113,37 @@ function createNavbar(): HTMLElement {
 }
 
 function createHeroSection(): HTMLElement {
-  const eyebrow = createBadge(COPY.landing.heroEyebrow, 'emerald');
+  const overline = createEl('p', {
+    className: 'anim-hero-1 text-xs font-semibold tracking-wide text-emerald-700',
+    text: COPY.landing.heroOverline,
+  });
 
+  // H1 seragam tegas #0F172A dengan coretan tangan SVG (tanpa AI single-word color cliché)
   const titleEl = createEl('h1', {
     className:
-      'mt-4 text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-900 sm:text-5xl',
+      'anim-hero-1 mt-3 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-[52px]',
     children: [
-      'Makan sehat, ',
+      createEl('span', { className: 'block', text: COPY.landing.heroTitleLine1 }),
       createEl('span', {
-        className:
-          'text-emerald-700 underline decoration-amber-500 decoration-4 underline-offset-4',
-        text: 'dompet tetap selamat.',
+        className: 'relative inline-block pb-2',
+        children: [
+          COPY.landing.heroTitleLine2,
+          createEl('span', {
+            className: 'pointer-events-none absolute inset-x-0 bottom-0',
+            children: [createSketchUnderlineSvg('h-3.5 w-full')],
+          }),
+        ],
       }),
     ],
   });
 
   const descEl = createEl('p', {
-    className: 'mt-4 max-w-xl text-base font-medium leading-relaxed text-slate-600 sm:text-lg',
+    className: 'anim-hero-2 mt-4 max-w-[60ch] text-base leading-relaxed text-slate-600 sm:text-lg',
     text: COPY.landing.heroDesc,
   });
 
   const ctaRow = createEl('div', {
-    className: 'mt-6 flex flex-wrap items-center gap-3',
+    className: 'anim-hero-3 mt-6 flex flex-wrap items-center gap-3',
     children: [
       createButton({
         label: COPY.landing.heroPrimaryCta,
@@ -143,89 +165,103 @@ function createHeroSection(): HTMLElement {
     ],
   });
 
-  const judgeQuickBtn = createEl('button', {
+  // Bar akses cepat penguji yang tenang (bukan badge shouting)
+  const demoBar = createEl('div', {
     className:
-      'mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100',
-    attrs: { type: 'button' },
+      'anim-hero-3 mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-600',
     children: [
-      createLucideIcon(Sparkles, { size: 15 }),
-      'Juri IT Competition? Coba Akun Demo Raka 1-Klik →',
+      createEl('span', { className: 'text-slate-500', text: 'Akses cepat penguji:' }),
+      createEl('button', {
+        className:
+          'ui-tactile inline-flex min-h-9 items-center gap-1.5 text-emerald-700 underline underline-offset-4 hover:text-emerald-900 cursor-pointer',
+        attrs: { type: 'button' },
+        children: [createLucideIcon(Sparkles, { size: 14 }), 'Demo Raka (Mahasiswa)'],
+        on: {
+          click: async () => {
+            const res = await signInAsDemoJudge();
+            if (res.data) window.location.href = '/beranda.html';
+            else showToast({ message: res.error ?? COPY.errors.unknown });
+          },
+        },
+      }),
+      createEl('button', {
+        className:
+          'ui-tactile inline-flex min-h-9 items-center gap-1.5 text-slate-800 underline underline-offset-4 hover:text-emerald-700 cursor-pointer',
+        attrs: { type: 'button' },
+        children: [createLucideIcon(ShieldCheck, { size: 14 }), 'Panel Admin Verifikator'],
+        on: {
+          click: async () => {
+            const res = await signInAsDemoAdmin();
+            if (res.data) window.location.href = '/admin.html';
+            else showToast({ message: res.error ?? COPY.errors.unknown });
+          },
+        },
+      }),
     ],
-    on: {
-      click: async () => {
-        const res = await signInAsDemoJudge();
-        if (res.data) {
-          window.location.href = '/beranda.html';
-        } else {
-          showToast({ message: res.error ?? COPY.errors.unknown });
-        }
-      },
-    },
   });
 
-  const trustList = createEl('ul', {
-    className: 'mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-600',
+  const trustRow = createEl('ul', {
+    className: 'anim-hero-3 mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-600',
     children: [
       'Tanpa install aplikasi',
-      'Rumus Kemenkes RI & Mifflin-St Jeor',
+      'Acuan harga pasar Kab. Indramayu',
       'Gratis untuk mahasiswa kost',
-    ].map((item) =>
+    ].map((text) =>
       createEl('li', {
         className: 'inline-flex items-center gap-1.5',
-        children: [createLucideIcon(Check, { size: 14, className: 'text-emerald-600' }), item],
+        children: [createLucideIcon(Check, { size: 14, className: 'text-emerald-600' }), text],
       }),
     ),
   });
 
-  const previewCard = createEl('div', {
-    className: 'sketch-card-emerald relative rounded-3xl bg-white p-6',
+  // Kartu ilustrasi Hero sesuai Figma (Raka + speech bubble Si Nasi + floating pill paket)
+  const heroVisual = createEl('div', {
+    className: 'anim-hero-2 sketch-card-emerald relative rounded-3xl bg-white p-6',
     children: [
       createEl('div', {
         className: 'flex items-center justify-between gap-2',
         children: [
           createEl('span', {
-            className: 'font-hand text-2xl font-bold text-emerald-700',
-            text: '"Udah makan belum?"',
+            className: 'font-hand text-3xl leading-none font-bold text-emerald-700',
+            text: '“Udah makan belum?”',
           }),
-          createBadge('Contoh Paket Rp24rb', 'emerald'),
+          createBadge('Rp24rb · 3 piring', 'emerald'),
         ],
       }),
       createEl('div', {
-        className: 'mt-3 flex flex-col items-center gap-3 sm:flex-row',
+        className: 'mt-4 flex flex-col items-center gap-4 sm:flex-row',
         children: [
-          createRakaHeroIllustration(170),
+          createRakaHeroIllustration(176),
           createEl('div', {
-            className: 'flex-1 space-y-2.5',
+            className: 'flex-1 space-y-3',
             children: [
               createEl('div', {
-                className: 'rounded-2xl border border-slate-200 bg-emerald-50 p-3',
+                className: 'rounded-2xl border border-slate-200 bg-emerald-50 p-3.5',
                 children: [
                   createEl('p', {
-                    className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700',
+                    className: 'text-xs font-bold text-emerald-800',
                     text: 'Si Nasi',
                   }),
                   createEl('p', {
-                    className: 'mt-0.5 text-sm font-medium text-slate-800',
-                    text: 'Budget Rp25.000 hari ini cukup buat 3x makan bergizi + sisa Rp1.000.',
+                    className: 'mt-0.5 text-xs leading-relaxed text-slate-700',
+                    text: 'Budget Rp25.000 hari ini cukup buat 3x makan bergizi — masih sisa Rp1.000.',
                   }),
                 ],
               }),
               createEl('div', {
-                className: 'rounded-2xl border border-slate-200 bg-white p-3',
+                className: 'rounded-2xl border-[1.5px] border-slate-900 bg-white p-3.5',
                 children: [
                   createEl('div', {
-                    className: 'flex items-center justify-between text-xs font-bold text-slate-900',
+                    className:
+                      'flex items-center justify-between text-xs font-bold text-slate-900 tabular-nums',
                     children: [
                       createEl('span', { text: 'Paket 3x makan siap' }),
-                      createEl('span', {
-                        className: 'text-emerald-700 tabular-nums',
-                        text: '1.980 kkal',
-                      }),
+                      createEl('span', { className: 'text-emerald-700', text: '1.980 kkal' }),
                     ],
                   }),
                   createEl('p', {
                     className: 'mt-1 text-xs text-slate-600',
-                    text: 'Sarapan Telur Dadar · Tongkol Warteg · Tahu Bacem Bayam',
+                    text: 'Telur dadar kangkung · Tongkol warteg · Tahu bacem bayam',
                   }),
                 ],
               }),
@@ -242,12 +278,9 @@ function createHeroSection(): HTMLElement {
     children: [
       createEl('div', {
         className: 'lg:col-span-7',
-        children: [eyebrow, titleEl, descEl, ctaRow, judgeQuickBtn, trustList],
+        children: [overline, titleEl, descEl, ctaRow, demoBar, trustRow],
       }),
-      createEl('div', {
-        className: 'lg:col-span-5',
-        children: [previewCard],
-      }),
+      createEl('div', { className: 'lg:col-span-5', children: [heroVisual] }),
     ],
   });
 }
@@ -260,13 +293,13 @@ function createStigmaBanner(): HTMLElement {
         className:
           'mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row',
         children: [
-          createMiKritingIllustration(88),
+          createMiKritingIllustration(86),
           createEl('div', {
             className: 'text-center md:text-left',
             children: [
               createEl('p', {
-                className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-amber-400',
-                text: COPY.landing.stigmaEyebrow,
+                className: 'text-xs font-semibold text-amber-400',
+                text: 'Stigma yang kami balik',
               }),
               createEl('p', {
                 className:
@@ -283,17 +316,17 @@ function createStigmaBanner(): HTMLElement {
               }),
             ],
           }),
-          createLulusTanggalTuaStamp(96),
+          createLulusTanggalTuaStamp(94),
         ],
       }),
     ],
   });
 }
 
-function createMetricsAndStorySection(): HTMLElement {
-  const metricCards = createEl('div', {
+function createStoryAndMetricsSection(): HTMLElement {
+  const metricStrip = createEl('div', {
     className:
-      'sketch-card-emerald grid gap-6 rounded-2xl bg-white p-6 sm:grid-cols-2 lg:grid-cols-4',
+      'reveal-on-scroll sketch-card-emerald grid gap-6 rounded-2xl bg-white p-6 sm:grid-cols-2 lg:grid-cols-4',
     children: COPY.landing.metrics.map((metric) =>
       createEl('div', {
         children: [
@@ -302,7 +335,7 @@ function createMetricsAndStorySection(): HTMLElement {
             text: metric.value,
           }),
           createEl('p', {
-            className: 'mt-1 text-xs font-medium leading-relaxed text-slate-600',
+            className: 'mt-1 text-xs leading-relaxed text-slate-600',
             text: metric.label,
           }),
         ],
@@ -310,123 +343,384 @@ function createMetricsAndStorySection(): HTMLElement {
     ),
   });
 
-  const chaptersGrid = createEl('div', {
-    className: 'mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4',
-    children: COPY.landing.chapters.map((chapter) =>
+  const tapeColors = ['bg-amber-400', 'bg-emerald-600', 'bg-amber-400', 'bg-emerald-600'];
+  const frameShadows = [
+    'sketch-card-sky',
+    'sketch-card-emerald',
+    'sketch-card-amber',
+    'sketch-card-emerald',
+  ];
+
+  const storyCards = createEl('div', {
+    className: 'mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
+    children: COPY.landing.chapters.map((ch, idx) =>
       createEl('article', {
-        className: 'sketch-border rounded-2xl bg-white p-4',
+        className: `reveal-on-scroll relative rounded-2xl bg-white p-4 ${frameShadows[idx] ?? 'sketch-card-emerald'}`,
         children: [
+          createEl('span', {
+            className: `washi-tape ${tapeColors[idx] ?? 'bg-emerald-600'}`,
+          }),
           createEl('div', {
-            className: 'flex items-center justify-between gap-2',
+            className: 'overflow-hidden rounded-xl border border-slate-200',
+            children: [createStorySceneSvg(ch.chapter)],
+          }),
+          createEl('div', {
+            className: 'mt-3 flex items-start justify-between gap-2',
             children: [
-              createEl('span', {
-                className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700',
-                text: chapter.bab,
+              createEl('div', {
+                children: [
+                  createEl('p', {
+                    className: 'font-hand text-2xl leading-none font-bold text-emerald-700',
+                    text: ch.bab,
+                  }),
+                  createEl('h3', {
+                    className: 'mt-0.5 text-base font-extrabold text-slate-900',
+                    text: ch.title,
+                  }),
+                ],
               }),
-              createBadge(chapter.date, 'neutral'),
+              // Kalender sobek kecil khas Figma
+              createEl('div', {
+                className:
+                  'w-12 shrink-0 overflow-hidden rounded-lg border-[1.5px] border-slate-900 bg-white text-center',
+                children: [
+                  createEl('div', {
+                    className: 'bg-emerald-700 py-0.5 text-[9px] font-bold text-white',
+                    text: ch.month,
+                  }),
+                  createEl('div', {
+                    className: 'text-sm font-extrabold leading-tight text-slate-900 tabular-nums',
+                    text: ch.day,
+                  }),
+                  createEl('div', {
+                    className: 'pb-0.5 text-[9px] font-medium text-slate-500',
+                    text: ch.weekday,
+                  }),
+                ],
+              }),
             ],
           }),
-          createEl('h3', {
-            className: 'mt-2 text-base font-bold text-slate-900',
-            text: chapter.title,
-          }),
           createEl('p', {
-            className: 'mt-1.5 text-sm leading-relaxed text-slate-600',
-            text: chapter.desc,
+            className: 'mt-2 text-xs leading-relaxed text-slate-600',
+            text: ch.desc,
+          }),
+          createEl('div', {
+            className: 'mt-3',
+            children: [createBadge(ch.tag, 'emerald')],
           }),
         ],
       }),
     ),
   });
 
-  const characterCards = createEl('div', {
-    className: 'mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4',
+  const raporBanner = createEl('div', {
+    className:
+      'reveal-on-scroll mt-8 flex flex-col items-center justify-between gap-5 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:px-8',
     children: [
-      {
-        char: COPY.characters.raka,
-        avatar: createRakaHeroIllustration(68),
-        tone: 'emerald' as const,
-        quote: COPY.characters.raka.quote,
-      },
-      {
-        char: COPY.characters.siNasi,
-        avatar: createSiNasiIllustration(68),
-        tone: 'emerald' as const,
-        quote: COPY.characters.siNasi.greeting,
-      },
-      {
-        char: COPY.characters.buTini,
-        avatar: createBuTiniAvatar(64),
-        tone: 'neutral' as const,
-        quote: COPY.characters.buTini.greeting,
-      },
-      {
-        char: COPY.characters.miKriting,
-        avatar: createMiKritingIllustration(68),
-        tone: 'amber' as const,
-        quote: COPY.characters.miKriting.rule,
-      },
-    ].map((item) =>
-      createEl('article', {
-        className: 'rounded-2xl border border-slate-200 bg-white p-4',
+      createEl('div', {
+        className: 'flex items-center gap-4',
         children: [
+          createLulusTanggalTuaStamp(74),
           createEl('div', {
-            className: 'flex items-center gap-3',
             children: [
-              item.avatar,
-              createEl('div', {
-                children: [
-                  createEl('h3', {
-                    className: 'text-base font-bold text-slate-900',
-                    text: item.char.name,
-                  }),
-                  createBadge(item.char.role, item.tone),
-                ],
+              createEl('h3', {
+                className: 'font-hand text-3xl leading-tight font-bold text-amber-400',
+                text: 'Akhir bulan: Rapor 90 Piring',
+              }),
+              createEl('p', {
+                className: 'mt-0.5 max-w-lg text-xs leading-relaxed text-slate-300',
+                text: 'Rekap bulanan yang bisa diunduh sebagai PNG — piring tercatat, sisa budget aman, rata-rata kalori, dan batas mi instan.',
               }),
             ],
           }),
-          createEl('p', {
-            className: 'mt-3 text-xs leading-relaxed text-slate-600',
-            text: item.char.bio,
-          }),
-          createEl('p', {
-            className:
-              'mt-2.5 rounded-xl bg-slate-50 p-2.5 text-xs font-medium italic text-slate-800',
-            text: `“${item.quote}”`,
-          }),
         ],
       }),
-    ),
+      createButton({
+        label: 'Mulai bab 1-ku',
+        variant: 'accent',
+        icon: ArrowRight,
+        iconPosition: 'right',
+        onClick: () => {
+          window.location.href = '/onboarding.html';
+        },
+      }),
+    ],
   });
 
   return createEl('section', {
     id: 'cerita',
     className: 'mx-auto max-w-6xl px-4 py-12 sm:px-6',
     children: [
-      metricCards,
+      metricStrip,
       createEl('div', {
-        className: 'mt-12',
+        className: 'mt-14 text-center',
         children: [
-          createEl('p', {
-            className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700',
-            text: COPY.landing.storyEyebrow,
-          }),
           createEl('h2', {
-            className: 'mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl',
+            className: 'text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl',
             text: COPY.landing.storyTitle,
           }),
-          chaptersGrid,
-          characterCards,
+          createEl('p', {
+            className: 'mx-auto mt-2 max-w-[65ch] text-sm leading-relaxed text-slate-600',
+            text: COPY.landing.storySubtitle,
+          }),
         ],
       }),
+      storyCards,
+      raporBanner,
     ],
   });
 }
 
-function createGuestCalculatorSection(): HTMLElement {
+function createBentoFeaturesSection(): HTMLElement {
+  const miniBarHeights = [52, 74, 62, 86, 56, 78, 48];
+  const miniBars = createEl('div', {
+    className: 'mt-4 flex h-16 items-end gap-2 rounded-xl bg-slate-50 p-3',
+    children: miniBarHeights.map((h, i) =>
+      createEl('div', {
+        className:
+          'flex-1 rounded-t-md ' +
+          (i === miniBarHeights.length - 1 ? 'bg-amber-500' : 'bg-emerald-600'),
+        attrs: { style: `height: ${h}%` },
+      }),
+    ),
+  });
+
+  const bentoGrid = createEl('div', {
+    className: 'reveal-on-scroll mt-8 grid gap-5 lg:grid-cols-12',
+    children: [
+      // F-02 Fitur Andalan (7 kolom)
+      createEl('article', {
+        className:
+          'sketch-card-emerald flex flex-col justify-between gap-5 rounded-3xl bg-emerald-50/70 p-6 sm:flex-row sm:items-center lg:col-span-7',
+        children: [
+          createEl('div', {
+            className: 'flex-1',
+            children: [
+              createEl('span', {
+                className:
+                  'inline-flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-white text-emerald-700',
+                children: [createLucideIcon(Utensils, { size: 18 })],
+              }),
+              createEl('p', {
+                className: 'mt-3 text-xs font-semibold text-emerald-800',
+                text: 'F-02 · Fitur andalan',
+              }),
+              createEl('h3', {
+                className: 'mt-1 text-xl font-extrabold text-slate-900',
+                text: 'Generator paket 3x makan harian',
+              }),
+              createEl('p', {
+                className: 'mt-2 text-xs leading-relaxed text-slate-700',
+                text: 'Masukkan budget hari ini, pilih masak sendiri, beli jadi, atau campur. Sistem membagi 25% / 40% / 35% lalu mencari menu paling dekat target TDEE.',
+              }),
+              createEl('p', {
+                className: 'mt-3 font-hand text-2xl font-bold text-amber-800',
+                text: 'budget Rp25rb → 3 menu, sisa Rp1.000',
+              }),
+            ],
+          }),
+          createEl('div', {
+            className: 'w-full space-y-2.5 sm:w-56 shrink-0',
+            children: [
+              {
+                slot: 'Sarapan · Rp6.250',
+                name: 'Nasi Telur Dadar + Kangkung',
+                price: 'Rp6.000',
+                kcal: '520 kkal',
+              },
+              {
+                slot: 'Makan siang · Rp10.000',
+                name: 'Tongkol Balado + Sayur Asem',
+                price: 'Rp9.500',
+                kcal: '780 kkal',
+              },
+            ].map((m) =>
+              createEl('div', {
+                className: 'rounded-2xl border-[1.5px] border-slate-900 bg-white p-3',
+                children: [
+                  createEl('p', {
+                    className: 'text-[10px] font-bold text-emerald-700',
+                    text: m.slot,
+                  }),
+                  createEl('div', {
+                    className: 'mt-0.5 flex items-start justify-between gap-2',
+                    children: [
+                      createEl('p', {
+                        className: 'text-xs font-bold leading-snug text-slate-900',
+                        text: m.name,
+                      }),
+                      createEl('span', {
+                        className: 'shrink-0 text-xs font-extrabold text-slate-900 tabular-nums',
+                        text: m.price,
+                      }),
+                    ],
+                  }),
+                  createEl('p', {
+                    className: 'mt-1 text-[11px] font-medium text-slate-500 tabular-nums',
+                    text: m.kcal,
+                  }),
+                ],
+              }),
+            ),
+          }),
+        ],
+      }),
+      // F-01 Kalkulator IMT (5 kolom)
+      createEl('article', {
+        className:
+          'flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-5',
+        children: [
+          createEl('div', {
+            children: [
+              createEl('span', {
+                className:
+                  'inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700',
+                children: [createLucideIcon(Calculator, { size: 18 })],
+              }),
+              createEl('p', {
+                className: 'mt-3 text-xs font-semibold text-slate-500',
+                text: 'F-01',
+              }),
+              createEl('h3', {
+                className: 'mt-1 text-lg font-extrabold text-slate-900',
+                text: 'Profil gizi & kalkulator IMT/TDEE',
+              }),
+              createEl('p', {
+                className: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+                text: 'Isi berat, tinggi, usia, aktivitas, dan kota. Dapatkan IMT standar Kemenkes RI beserta target kalori harian.',
+              }),
+            ],
+          }),
+          createEl('div', {
+            className: 'mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4',
+            children: [
+              createEl('div', {
+                className: 'flex items-center justify-between',
+                children: [
+                  createEl('span', {
+                    className: 'text-2xl font-extrabold text-slate-900 tabular-nums',
+                    text: 'IMT 21,3',
+                  }),
+                  createBadge('Normal', 'emerald'),
+                ],
+              }),
+              createEl('div', {
+                className: 'mt-2.5 flex h-2 overflow-hidden rounded-full',
+                children: [
+                  createEl('div', { className: 'w-1/4 bg-sky-500' }),
+                  createEl('div', { className: 'w-1/4 bg-emerald-500' }),
+                  createEl('div', { className: 'w-1/4 bg-amber-400' }),
+                  createEl('div', { className: 'w-1/4 bg-red-500' }),
+                ],
+              }),
+              createEl('p', {
+                className: 'mt-2 text-xs text-slate-600 tabular-nums',
+                text: 'Target harian ≈ 2.092 kkal (TDEE)',
+              }),
+            ],
+          }),
+        ],
+      }),
+      // F-03 (4 kolom)
+      createEl('article', {
+        className: 'rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-4',
+        children: [
+          createEl('span', {
+            className:
+              'inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800',
+            children: [createLucideIcon(ChefHat, { size: 18 })],
+          }),
+          createEl('p', { className: 'mt-3 text-xs font-semibold text-slate-500', text: 'F-03' }),
+          createEl('h3', {
+            className: 'mt-1 text-base font-extrabold text-slate-900',
+            text: 'Detail resep & opsi tempat beli',
+          }),
+          createEl('p', {
+            className: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+            text: 'Estimasi harga per bahan, kalori, protein, dan maksimal 5 langkah masak praktis khusus kamar kost.',
+          }),
+        ],
+      }),
+      // F-04 (4 kolom)
+      createEl('article', {
+        className: 'rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-4',
+        children: [
+          createEl('span', {
+            className:
+              'inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700',
+            children: [createLucideIcon(BarChart3, { size: 18 })],
+          }),
+          createEl('p', { className: 'mt-3 text-xs font-semibold text-slate-500', text: 'F-04' }),
+          createEl('h3', {
+            className: 'mt-1 text-base font-extrabold text-slate-900',
+            text: 'Dashboard budget & pelacak gizi',
+          }),
+          createEl('p', {
+            className: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+            text: 'Setiap piring tercatat ke grafik 7 hari dan sisa budget bulanan agar uang makan tidak bocor.',
+          }),
+          miniBars,
+        ],
+      }),
+      // F-05 (4 kolom)
+      createEl('article', {
+        className: 'rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-4',
+        children: [
+          createEl('span', {
+            className:
+              'inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-700',
+            children: [createLucideIcon(MapPin, { size: 18 })],
+          }),
+          createEl('p', { className: 'mt-3 text-xs font-semibold text-slate-500', text: 'F-05' }),
+          createEl('h3', {
+            className: 'mt-1 text-base font-extrabold text-slate-900',
+            text: 'Kontribusi warung & admin harga',
+          }),
+          createEl('p', {
+            className: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+            text: 'Mahasiswa dapat mengirim rekomendasi warung hemat yang dimoderasi admin bersama harga bahan pangan Indramayu.',
+          }),
+          createEl('div', {
+            className: 'mt-4 flex flex-wrap gap-2',
+            children: [
+              createBadge('Terverifikasi tim', 'emerald'),
+              createBadge('Antrean moderasi', 'amber'),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+
+  return createEl('section', {
+    id: 'fitur',
+    className: 'mx-auto max-w-6xl px-4 py-12 sm:px-6',
+    children: [
+      createEl('div', {
+        className: 'text-center',
+        children: [
+          createEl('h2', {
+            className: 'text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl',
+            text: COPY.landing.bentoTitle,
+          }),
+          createEl('p', {
+            className: 'mx-auto mt-2 max-w-[65ch] text-sm text-slate-600',
+            text: COPY.landing.bentoSubtitle,
+          }),
+        ],
+      }),
+      bentoGrid,
+    ],
+  });
+}
+
+function createSplitTicketCalculator(): HTMLElement {
   let sex: Sex = 'pria';
   let activityLevel: ActivityLevel = 'ringan';
   let goal: NutritionGoal = 'jaga';
+  let prevImt = 0;
+  let prevBmr = 0;
+  let prevTarget = 0;
 
   const weightField = createInputField({
     id: 'calc-weight',
@@ -440,7 +734,6 @@ function createGuestCalculatorSection(): HTMLElement {
     step: 0.5,
     inputMode: 'decimal',
   });
-
   const heightField = createInputField({
     id: 'calc-height',
     name: 'heightCm',
@@ -452,7 +745,6 @@ function createGuestCalculatorSection(): HTMLElement {
     max: 250,
     inputMode: 'numeric',
   });
-
   const ageField = createInputField({
     id: 'calc-age',
     name: 'age',
@@ -464,33 +756,23 @@ function createGuestCalculatorSection(): HTMLElement {
     max: 100,
     inputMode: 'numeric',
   });
-
   const budgetField = createInputField({
     id: 'calc-budget',
     name: 'monthlyBudgetIdr',
-    label: 'Budget makan per bulan',
+    label: 'Budget bulanan',
     type: 'number',
     value: '750000',
     prefix: 'Rp',
     min: 0,
     step: 10000,
     inputMode: 'numeric',
-    helperText: 'Otomatis dibagi 30 hari & proporsi 25% / 40% / 35%',
   });
 
-  // Pemilih jenis kelamin
-  const sexGroup = createEl('div', { className: 'space-y-1.5' });
-  const sexLabel = createEl('p', {
-    className: 'text-sm font-semibold text-slate-900',
-    text: 'Jenis kelamin',
-  });
-  const sexButtonsWrap = createEl('div', { className: 'flex flex-wrap gap-2' });
-
-  // Pemilih aktivitas & tujuan memakai select aksesibel berlabel
+  const sexWrap = createEl('div', { className: 'flex flex-wrap gap-2' });
   const activitySelect = createEl('select', {
     id: 'calc-activity',
     className:
-      'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
+      'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
     children: (Object.keys(COPY.activityLabels) as ActivityLevel[]).map((key) =>
       createEl('option', {
         attrs: { value: key, selected: key === activityLevel ? true : undefined },
@@ -508,7 +790,7 @@ function createGuestCalculatorSection(): HTMLElement {
   const goalSelect = createEl('select', {
     id: 'calc-goal',
     className:
-      'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
+      'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
     children: (Object.keys(COPY.goalLabels) as NutritionGoal[]).map((key) =>
       createEl('option', {
         attrs: { value: key, selected: key === goal ? true : undefined },
@@ -523,44 +805,60 @@ function createGuestCalculatorSection(): HTMLElement {
     },
   });
 
-  const resultContainer = createEl('div', {
-    className: 'rounded-2xl border-[1.5px] border-slate-900 bg-emerald-50/70 p-5',
-    attrs: { 'aria-live': 'polite' },
+  const imtNumberEl = createEl('p', {
+    className: 'text-4xl font-extrabold text-slate-900 tabular-nums',
+    text: '21,3',
+  });
+  const imtBadgeMount = createEl('div');
+  const bmrEl = createEl('p', {
+    className: 'text-base font-extrabold text-slate-900 tabular-nums',
+  });
+  const tdeeEl = createEl('p', {
+    className: 'text-base font-extrabold text-emerald-700 tabular-nums',
+  });
+  const splitRowsWrap = createEl('div', {
+    className: 'mt-4 space-y-2 border-t border-emerald-200 pt-3',
+  });
+  const pointerEl = createEl('span', {
+    className:
+      'absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-slate-900 shadow transition-[left] duration-200',
   });
 
   function renderSexButtons(): void {
-    const btns = (
-      [
-        { key: 'pria', label: 'Laki-laki' },
-        { key: 'wanita', label: 'Perempuan' },
-      ] as const
-    ).map((opt) =>
-      createEl('button', {
-        className:
-          sex === opt.key
-            ? 'inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-emerald-600 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700'
-            : 'inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700',
-        attrs: { type: 'button', 'aria-pressed': String(sex === opt.key) },
-        children: [sex === opt.key ? createLucideIcon(Check, { size: 15 }) : null, opt.label],
-        on: {
-          click: () => {
-            sex = opt.key;
-            renderSexButtons();
-            renderResult();
+    replaceContent(
+      sexWrap,
+      (
+        [
+          { key: 'pria', label: 'Laki-laki' },
+          { key: 'wanita', label: 'Perempuan' },
+        ] as const
+      ).map((opt) =>
+        createEl('button', {
+          className:
+            sex === opt.key
+              ? 'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-emerald-600 bg-emerald-50 px-4 text-xs font-bold text-emerald-800 cursor-pointer'
+              : 'ui-tactile inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 cursor-pointer',
+          attrs: { type: 'button', 'aria-pressed': String(sex === opt.key) },
+          children: [sex === opt.key ? createLucideIcon(Check, { size: 14 }) : null, opt.label],
+          on: {
+            click: () => {
+              sex = opt.key;
+              renderSexButtons();
+              renderResult();
+            },
           },
-        },
-      }),
+        }),
+      ),
     );
-    replaceContent(sexButtonsWrap, btns);
   }
 
-  function getImtBarPosition(category: ImtCategory): number {
+  function pointerPct(category: ImtCategory): number {
     const map: Record<ImtCategory, number> = {
-      sangat_kurus: 10,
-      kurus: 28,
-      normal: 52,
-      gemuk: 75,
-      obesitas: 92,
+      sangat_kurus: 8,
+      kurus: 19,
+      normal: 44,
+      gemuk: 68,
+      obesitas: 89,
     };
     return map[category];
   }
@@ -577,23 +875,27 @@ function createGuestCalculatorSection(): HTMLElement {
     budgetField.setError(null);
 
     if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 300) {
-      weightField.setError('Isi berat badan antara 20–300 kg.');
+      weightField.setError('Isi berat 20–300 kg.');
+      triggerErrorShake(weightField.wrapper);
       return;
     }
     if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
-      heightField.setError('Isi tinggi badan antara 100–250 cm.');
+      heightField.setError('Isi tinggi 100–250 cm.');
+      triggerErrorShake(heightField.wrapper);
       return;
     }
     if (!Number.isFinite(age) || age < 10 || age > 100) {
-      ageField.setError('Isi usia antara 10–100 tahun.');
+      ageField.setError('Isi usia 10–100 tahun.');
+      triggerErrorShake(ageField.wrapper);
       return;
     }
     if (!Number.isFinite(monthlyBudgetIdr) || monthlyBudgetIdr < 0) {
-      budgetField.setError('Budget tidak boleh negatif.');
+      budgetField.setError('Budget minimal Rp0.');
+      triggerErrorShake(budgetField.wrapper);
       return;
     }
 
-    const profileResult = calculateNutritionProfile({
+    const res = calculateNutritionProfile({
       sex,
       weightKg,
       heightCm,
@@ -603,156 +905,61 @@ function createGuestCalculatorSection(): HTMLElement {
     });
     const dailyBudget = calculateDailyBudget(monthlyBudgetIdr);
     const slotBudgets = splitDailyBudget(dailyBudget);
-    const slotCalories = splitDailyCalories(profileResult.targetCalories);
+    const slotCalories = splitDailyCalories(res.targetCalories);
 
-    const headerRow = createEl('div', {
-      className: 'flex flex-wrap items-center justify-between gap-2',
-      children: [
-        createEl('p', {
-          className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600',
-          text: 'Indeks Massa Tubuh (IMT)',
-        }),
-        createImtBadge(profileResult.imtCategory),
-      ],
-    });
+    animateNumber(imtNumberEl, prevImt || res.imt, res.imt, (v) => formatAngka(v, 1), 220);
+    animateNumber(bmrEl, prevBmr || res.bmr, res.bmr, (v) => formatKalori(v), 220);
+    animateNumber(
+      tdeeEl,
+      prevTarget || res.targetCalories,
+      res.targetCalories,
+      (v) => formatKalori(v),
+      220,
+    );
+    prevImt = res.imt;
+    prevBmr = res.bmr;
+    prevTarget = res.targetCalories;
 
-    const imtValueRow = createEl('div', {
-      className: 'mt-1 flex items-baseline gap-2',
-      children: [
-        createEl('p', {
-          className: 'text-4xl font-extrabold text-slate-900 tabular-nums',
-          text: formatAngka(profileResult.imt, 1),
-        }),
-        createEl('span', { className: 'text-sm font-medium text-slate-600', text: 'kg/m²' }),
-      ],
-    });
+    replaceContent(imtBadgeMount, [createImtBadge(res.imtCategory)]);
+    pointerEl.style.left = `${pointerPct(res.imtCategory)}%`;
 
-    const imtBar = createEl('div', {
-      className: 'relative mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 flex',
-      children: [
-        createEl('div', { className: 'h-full w-1/4 bg-sky-500' }),
-        createEl('div', { className: 'h-full w-1/4 bg-emerald-500' }),
-        createEl('div', { className: 'h-full w-1/4 bg-amber-400' }),
-        createEl('div', { className: 'h-full w-1/4 bg-red-500' }),
-      ],
-    });
-
-    const indicatorWrap = createEl('div', {
-      className: 'mt-1 text-xs font-medium text-slate-600 flex justify-between',
-      children: [
-        createEl('span', { text: 'Kurus' }),
-        createEl('span', { text: 'Normal (18,5–25)' }),
-        createEl('span', { text: 'Gemuk / Obesitas' }),
-      ],
-    });
-
-    const statsGrid = createEl('div', {
-      className: 'mt-4 grid grid-cols-2 gap-3',
-      children: [
-        createEl('div', {
-          className: 'rounded-xl border border-slate-200 bg-white p-3',
-          children: [
-            createEl('p', {
-              className: 'text-xs font-medium text-slate-500',
-              text: 'Kalori Basal (BMR)',
-            }),
-            createEl('p', {
-              className: 'mt-0.5 text-lg font-extrabold text-slate-900 tabular-nums',
-              text: formatKalori(profileResult.bmr),
-            }),
-          ],
-        }),
-        createEl('div', {
-          className: 'rounded-xl border border-amber-300 bg-amber-50 p-3',
-          children: [
-            createEl('p', {
-              className: 'text-xs font-medium text-amber-900',
-              text: 'Target Harian (TDEE)',
-            }),
-            createEl('p', {
-              className: 'mt-0.5 text-lg font-extrabold text-emerald-700 tabular-nums',
-              text: formatKalori(profileResult.targetCalories),
-            }),
-          ],
-        }),
-      ],
-    });
-
-    const splitList = createEl('div', {
-      className: 'mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-3.5',
-      children: [
-        createEl('div', {
-          className: 'flex items-center justify-between text-xs font-bold text-slate-700',
-          children: [
-            createEl('span', { text: 'Pembagian 3 Waktu Makan' }),
-            createEl('span', {
-              className: 'text-emerald-700 tabular-nums',
-              text: `${formatRupiah(dailyBudget)}/hari`,
-            }),
-          ],
-        }),
-        ...(
-          [
-            { key: 'sarapan', pct: '25%' },
-            { key: 'siang', pct: '40%' },
-            { key: 'malam', pct: '35%' },
-          ] as const
-        ).map((slot) =>
-          createEl('div', {
-            className: 'flex items-center justify-between text-xs text-slate-600 tabular-nums',
-            children: [
-              createEl('span', { text: `${COPY.mealSlotLabels[slot.key]} (${slot.pct})` }),
-              createEl('span', {
-                className: 'font-bold text-slate-900',
-                text: `${formatKalori(slotCalories[slot.key])} · ${formatRupiah(slotBudgets[slot.key])}`,
-              }),
-            ],
+    replaceContent(splitRowsWrap, [
+      createEl('div', {
+        className: 'flex items-center justify-between text-xs font-bold text-slate-800',
+        children: [
+          createEl('span', { text: 'Alokasi 3 piring' }),
+          createEl('span', {
+            className: 'text-emerald-800 tabular-nums',
+            text: `${formatRupiah(dailyBudget)}/hari`,
           }),
-        ),
-      ],
-    });
-
-    const noteEl = createEl('p', {
-      className: 'mt-3 font-hand text-xl text-emerald-800',
-      text: `${COPY.landing.calcHandNote} (posisi skala ${getImtBarPosition(profileResult.imtCategory)}%)`,
-    });
-
-    const continueBtn = createButton({
-      label: 'Racik Paket dari Hasil Ini →',
-      variant: 'primary',
-      fullWidth: true,
-      className: 'mt-3',
-      onClick: () => {
-        saveGuestDraft({
-          sex,
-          age,
-          heightCm,
-          weightKg,
-          activityLevel,
-          goal,
-          monthlyBudgetIdr,
-        });
-        window.location.href = '/masuk.html?from=kalkulator';
-      },
-    });
-
-    replaceContent(resultContainer, [
-      headerRow,
-      imtValueRow,
-      imtBar,
-      indicatorWrap,
-      statsGrid,
-      splitList,
-      noteEl,
-      continueBtn,
+        ],
+      }),
+      ...(
+        [
+          { key: 'sarapan', pct: '25%' },
+          { key: 'siang', pct: '40%' },
+          { key: 'malam', pct: '35%' },
+        ] as const
+      ).map((slot) =>
+        createEl('div', {
+          className: 'flex items-center justify-between text-xs text-slate-700 tabular-nums',
+          children: [
+            createEl('span', { text: `${COPY.mealSlotLabels[slot.key]} (${slot.pct})` }),
+            createEl('span', {
+              className: 'font-bold text-slate-900',
+              text: `${formatKalori(slotCalories[slot.key])} · ${formatRupiah(slotBudgets[slot.key])}`,
+            }),
+          ],
+        }),
+      ),
     ]);
   }
 
   renderSexButtons();
-  sexGroup.append(sexLabel, sexButtonsWrap);
+  renderResult();
 
-  const formEl = createEl('form', {
-    className: 'space-y-4',
+  const ticketForm = createEl('form', {
+    className: 'space-y-3.5 p-6 lg:col-span-7',
     on: {
       submit: (e) => {
         e.preventDefault();
@@ -768,64 +975,177 @@ function createGuestCalculatorSection(): HTMLElement {
         className: 'grid gap-3 sm:grid-cols-2',
         children: [ageField.wrapper, budgetField.wrapper],
       }),
-      sexGroup,
       createEl('div', {
         children: [
-          createEl('label', {
-            className: 'block text-sm font-semibold text-slate-900',
-            attrs: { for: 'calc-activity' },
-            text: 'Tingkat aktivitas',
+          createEl('p', {
+            className: 'mb-1.5 text-sm font-semibold text-slate-900',
+            text: 'Jenis kelamin',
           }),
-          activitySelect,
+          sexWrap,
         ],
       }),
       createEl('div', {
+        className: 'grid gap-3 sm:grid-cols-2',
         children: [
-          createEl('label', {
-            className: 'block text-sm font-semibold text-slate-900',
-            attrs: { for: 'calc-goal' },
-            text: 'Tujuan',
+          createEl('div', {
+            children: [
+              createEl('label', {
+                className: 'block text-sm font-semibold text-slate-900',
+                attrs: { for: 'calc-activity' },
+                text: 'Aktivitas',
+              }),
+              activitySelect,
+            ],
           }),
-          goalSelect,
+          createEl('div', {
+            children: [
+              createEl('label', {
+                className: 'block text-sm font-semibold text-slate-900',
+                attrs: { for: 'calc-goal' },
+                text: 'Tujuan',
+              }),
+              goalSelect,
+            ],
+          }),
         ],
       }),
       createButton({
-        label: 'Hitung Sekarang →',
+        label: 'Hitung sekarang',
         variant: 'primary',
         type: 'submit',
+        icon: ArrowRight,
+        iconPosition: 'right',
         fullWidth: true,
       }),
     ],
   });
 
-  renderResult();
-
-  return createEl('section', {
-    id: 'kalkulator',
-    className: 'mx-auto max-w-6xl px-4 py-12 sm:px-6',
+  const ticketResult = createEl('div', {
+    className:
+      'flex flex-col justify-between border-t-[1.5px] border-dashed border-slate-400 bg-emerald-50/75 p-6 lg:col-span-5 lg:border-t-0 lg:border-l-[1.5px]',
+    attrs: { 'aria-live': 'polite' },
     children: [
       createEl('div', {
-        className: 'sketch-card-amber rounded-3xl bg-white p-6 sm:p-8',
         children: [
+          createEl('p', { className: 'text-xs font-bold text-emerald-800', text: 'Hasil kamu' }),
+          createEl('p', { className: 'mt-1 text-xs text-slate-600', text: 'Indeks Massa Tubuh' }),
           createEl('div', {
-            className: 'max-w-2xl',
+            className: 'mt-1 flex items-center gap-3',
+            children: [imtNumberEl, imtBadgeMount],
+          }),
+          createEl('div', {
+            className: 'relative mt-3 h-2.5 w-full rounded-full bg-slate-200',
             children: [
-              createBadge('Kalkulator Tamu Tanpa Daftar', 'amber'),
-              createEl('h2', {
-                className: 'mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl',
-                text: COPY.landing.calcTitle,
+              createEl('div', {
+                className: 'flex h-full overflow-hidden rounded-full',
+                children: [
+                  createEl('div', { className: 'w-1/4 bg-sky-500' }),
+                  createEl('div', { className: 'w-1/4 bg-emerald-500' }),
+                  createEl('div', { className: 'w-1/4 bg-amber-400' }),
+                  createEl('div', { className: 'w-1/4 bg-red-500' }),
+                ],
               }),
-              createEl('p', {
-                className: 'mt-1.5 text-sm text-slate-600 sm:text-base',
-                text: COPY.landing.calcSubtitle,
-              }),
+              pointerEl,
             ],
           }),
           createEl('div', {
-            className: 'mt-6 grid items-start gap-6 lg:grid-cols-12',
+            className:
+              'mt-1 flex justify-between text-[11px] font-medium text-slate-600 tabular-nums',
             children: [
-              createEl('div', { className: 'lg:col-span-6', children: [formEl] }),
-              createEl('div', { className: 'lg:col-span-6', children: [resultContainer] }),
+              createEl('span', { text: '<18,5' }),
+              createEl('span', { text: '18,5–25' }),
+              createEl('span', { text: '25,1–27' }),
+              createEl('span', { text: '>27' }),
+            ],
+          }),
+          createEl('div', {
+            className: 'mt-4 space-y-2 border-t border-emerald-200 pt-3',
+            children: [
+              createEl('div', {
+                className: 'flex items-center justify-between',
+                children: [
+                  createEl('span', {
+                    className: 'text-xs text-slate-600',
+                    text: 'Kalori basal (BMR)',
+                  }),
+                  bmrEl,
+                ],
+              }),
+              createEl('div', {
+                className: 'flex items-center justify-between',
+                children: [
+                  createEl('span', {
+                    className: 'text-xs text-slate-600',
+                    text: 'Target harian (TDEE)',
+                  }),
+                  tdeeEl,
+                ],
+              }),
+            ],
+          }),
+          splitRowsWrap,
+        ],
+      }),
+      createEl('button', {
+        className:
+          'ui-tactile mt-5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer',
+        attrs: { type: 'button' },
+        children: ['Racik paket dari hasil ini', createLucideIcon(ArrowRight, { size: 16 })],
+        on: {
+          click: () => {
+            saveGuestDraft({
+              sex,
+              age: Number(ageField.input.value),
+              heightCm: Number(heightField.input.value),
+              weightKg: Number(weightField.input.value),
+              activityLevel,
+              goal,
+              monthlyBudgetIdr: Number(budgetField.input.value),
+            });
+            window.location.href = '/masuk.html?from=kalkulator';
+          },
+        },
+      }),
+    ],
+  });
+
+  return createEl('section', {
+    id: 'kalkulator',
+    className: 'reveal-on-scroll mx-auto max-w-6xl px-4 py-12 sm:px-6',
+    children: [
+      createEl('div', {
+        className: 'grid items-center gap-8 lg:grid-cols-12',
+        children: [
+          createEl('div', {
+            className: 'lg:col-span-4',
+            children: [
+              createEl('p', {
+                className: 'text-xs font-semibold text-emerald-700',
+                text: 'Kalkulator cepat · tanpa daftar',
+              }),
+              createEl('h2', {
+                className:
+                  'mt-2 text-3xl font-extrabold leading-tight tracking-tight text-slate-900',
+                text: COPY.landing.calcTitle,
+              }),
+              createEl('p', {
+                className: 'mt-3 text-sm leading-relaxed text-slate-600',
+                text: COPY.landing.calcSubtitle,
+              }),
+              createEl('p', {
+                className: 'mt-3 font-hand text-2xl font-bold text-amber-800',
+                text: COPY.landing.calcHandNote,
+              }),
+              createEl('div', { className: 'mt-4', children: [createSiNasiIllustration(76)] }),
+            ],
+          }),
+          createEl('div', {
+            className: 'sketch-card-amber overflow-hidden rounded-3xl bg-white lg:col-span-8',
+            children: [
+              createEl('div', {
+                className: 'grid lg:grid-cols-12',
+                children: [ticketForm, ticketResult],
+              }),
             ],
           }),
         ],
@@ -834,78 +1154,279 @@ function createGuestCalculatorSection(): HTMLElement {
   });
 }
 
-function createHowItWorksAndFooter(): HTMLElement {
-  const stepsSection = createEl('section', {
-    id: 'cara-kerja',
-    className: 'mx-auto max-w-6xl px-4 py-12 sm:px-6',
-    children: [
+function createIndramayuPricesSection(): HTMLElement {
+  const sectionEl = createEl('section', {
+    id: 'harga-pangan',
+    className: 'reveal-on-scroll mx-auto max-w-6xl px-4 py-12 sm:px-6',
+  });
+
+  let activeCat: 'semua' | FoodCommodityCategory = 'semua';
+  let allItems: FoodPriceItem[] = [];
+  const tableBody = createEl('tbody', { className: 'divide-y divide-slate-100 text-sm' });
+  const filterWrap = createEl('div', { className: 'flex flex-wrap gap-1.5' });
+
+  function renderTable(): void {
+    const filtered = allItems
+      .filter((i) => (activeCat === 'semua' ? true : i.category === activeCat))
+      .slice(0, 8);
+
+    replaceContent(
+      tableBody,
+      filtered.map((item) =>
+        createEl('tr', {
+          className: 'hover:bg-slate-50',
+          children: [
+            createEl('td', {
+              className: 'px-4 py-3 font-bold text-slate-900',
+              text: item.commodity,
+            }),
+            createEl('td', {
+              className: 'px-4 py-3 text-slate-700 tabular-nums',
+              text: `${formatRupiah(item.priceIdr)} / ${item.unit}`,
+            }),
+            createEl('td', {
+              className: 'px-4 py-3 font-bold text-emerald-700 tabular-nums',
+              text: `${formatRupiah(item.portionPriceIdr)} (${item.portionAmount})`,
+            }),
+            createEl('td', {
+              className: 'hidden px-4 py-3 text-xs text-slate-600 sm:table-cell',
+              text: item.marketSource,
+            }),
+          ],
+        }),
+      ),
+    );
+  }
+
+  function renderFilters(): void {
+    replaceContent(
+      filterWrap,
+      (
+        [
+          { key: 'semua', label: 'Semua' },
+          { key: 'pokok', label: 'Pokok' },
+          { key: 'protein', label: 'Protein' },
+          { key: 'sayur', label: 'Sayur' },
+          { key: 'bumbu', label: 'Bumbu' },
+        ] as const
+      ).map((f) => {
+        const active = activeCat === f.key;
+        return createEl('button', {
+          className:
+            'ui-tactile min-h-11 rounded-full border px-3.5 text-xs font-bold cursor-pointer ' +
+            (active
+              ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'),
+          attrs: { type: 'button', 'aria-pressed': String(active) },
+          text: f.label,
+          on: {
+            click: () => {
+              activeCat = f.key;
+              renderFilters();
+              renderTable();
+            },
+          },
+        });
+      }),
+    );
+  }
+
+  void fetchFoodPrices().then((res) => {
+    allItems = res.data ?? [];
+    renderFilters();
+    renderTable();
+  });
+
+  replaceContent(sectionEl, [
+    createEl('div', {
+      className: 'rounded-3xl border border-slate-200 bg-white p-6',
+      children: [
+        createEl('div', {
+          className: 'flex flex-col justify-between gap-4 md:flex-row md:items-end',
+          children: [
+            createEl('div', {
+              children: [
+                createEl('p', {
+                  className: 'text-xs font-semibold text-emerald-700',
+                  text: 'Basis data lokal · Kab. Indramayu',
+                }),
+                createEl('h2', {
+                  className: 'mt-1 text-2xl font-extrabold tracking-tight text-slate-900',
+                  text: 'Patokan harga bahan pangan pasar',
+                }),
+                createEl('p', {
+                  className: 'mt-1 max-w-[65ch] text-xs leading-relaxed text-slate-600',
+                  text: 'Estimasi biaya per porsi menu dihitung dari pantauan harga eceran pasar wilayah Kertasemaya, Terisi, Krangkeng, Jatibarang, Karangampel, dan Lohbener.',
+                }),
+              ],
+            }),
+            filterWrap,
+          ],
+        }),
+        createEl('div', {
+          className: 'mt-5 overflow-x-auto rounded-2xl border border-slate-200',
+          children: [
+            createEl('table', {
+              className: 'w-full min-w-[560px] text-left',
+              children: [
+                createEl('thead', {
+                  className: 'bg-slate-50 text-xs font-bold text-slate-600',
+                  children: [
+                    createEl('tr', {
+                      children: [
+                        createEl('th', { className: 'px-4 py-3', text: 'Komoditas' }),
+                        createEl('th', { className: 'px-4 py-3', text: 'Harga pasar' }),
+                        createEl('th', { className: 'px-4 py-3', text: 'Biaya 1 porsi kost' }),
+                        createEl('th', {
+                          className: 'hidden px-4 py-3 sm:table-cell',
+                          text: 'Titik pantau',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                tableBody,
+              ],
+            }),
+          ],
+        }),
+        createEl('div', {
+          className: 'mt-4 flex flex-wrap items-center justify-between gap-2 text-xs',
+          children: [
+            createEl('p', {
+              className: 'text-slate-500',
+              text: 'Menampilkan 8 dari 18 komoditas acuan Kab. Indramayu.',
+            }),
+            createEl('a', {
+              className:
+                'inline-flex min-h-11 items-center gap-1 font-bold text-emerald-700 hover:underline',
+              attrs: { href: '/lokasi.html#harga-pangan' },
+              children: [
+                'Lihat daftar lengkap 18 komoditas',
+                createLucideIcon(ArrowRight, { size: 15 }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ]);
+
+  return sectionEl;
+}
+
+function createStepsCharactersAndFooter(): HTMLElement {
+  const stepElements: HTMLElement[] = [];
+  COPY.landing.steps.forEach((step, idx) => {
+    const bgColors = ['bg-emerald-100', 'bg-amber-100', 'bg-sky-100'];
+    stepElements.push(
       createEl('div', {
-        className: 'text-center',
+        className: 'flex-1 rounded-2xl border border-slate-200 bg-white p-6 text-center',
         children: [
-          createEl('p', {
-            className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700',
-            text: 'CARA KERJA',
+          createEl('div', {
+            className: `mx-auto flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-slate-900 ${bgColors[idx] ?? 'bg-emerald-100'} text-sm font-extrabold text-slate-900`,
+            text: step.num,
           }),
-          createEl('h2', {
-            className: 'mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl',
-            text: COPY.landing.stepsTitle,
+          createEl('h3', {
+            className: 'mt-4 text-base font-bold text-slate-900',
+            text: step.title,
+          }),
+          createEl('p', {
+            className: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+            text: step.desc,
           }),
         ],
       }),
-      createEl('div', {
-        className: 'mt-8 grid gap-4 md:grid-cols-3',
-        children: COPY.landing.steps.map((step) =>
+    );
+    if (idx < 2) {
+      stepElements.push(createCurvedStepArrowSvg() as unknown as HTMLElement);
+    }
+  });
+
+  const characterList = [
+    {
+      char: COPY.characters.raka,
+      boxBg: 'bg-sky-50',
+      shadow: 'sketch-card-sky',
+      tape: 'bg-amber-400',
+      badgeTone: 'sky' as const,
+      avatar: createRakaHeroIllustration(84),
+    },
+    {
+      char: COPY.characters.siNasi,
+      boxBg: 'bg-emerald-50',
+      shadow: 'sketch-card-emerald',
+      tape: 'bg-emerald-600',
+      badgeTone: 'emerald' as const,
+      avatar: createSiNasiIllustration(82),
+    },
+    {
+      char: COPY.characters.buTini,
+      boxBg: 'bg-amber-50',
+      shadow: 'sketch-card-amber',
+      tape: 'bg-amber-400',
+      badgeTone: 'amber' as const,
+      avatar: createBuTiniAvatar(76),
+    },
+    {
+      char: COPY.characters.miKriting,
+      boxBg: 'bg-rose-50',
+      shadow: 'sketch-card-rose',
+      tape: 'bg-emerald-600',
+      badgeTone: 'red' as const,
+      avatar: createMiKritingIllustration(82),
+    },
+  ];
+
+  const charGrid = createEl('div', {
+    className: 'reveal-on-scroll mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
+    children: characterList.map((item) =>
+      createEl('article', {
+        className: `relative flex flex-col justify-between rounded-2xl bg-white p-4 ${item.shadow}`,
+        children: [
+          createEl('span', { className: `washi-tape ${item.tape}` }),
           createEl('div', {
-            className: 'rounded-2xl border border-slate-200 bg-white p-5',
             children: [
               createEl('div', {
-                className:
-                  'flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-slate-900 bg-emerald-100 text-sm font-extrabold text-emerald-800',
-                text: step.num,
+                className: `flex h-28 items-center justify-center rounded-xl ${item.boxBg}`,
+                children: [item.avatar],
               }),
-              createEl('h3', {
-                className: 'mt-3 text-base font-bold text-slate-900',
-                text: step.title,
+              createEl('div', {
+                className: 'mt-3 flex items-center justify-between gap-2',
+                children: [
+                  createEl('h3', {
+                    className: 'font-hand text-3xl leading-none font-bold text-slate-900',
+                    text: item.char.name,
+                  }),
+                  createBadge(item.char.tag, item.badgeTone),
+                ],
               }),
               createEl('p', {
-                className: 'mt-1.5 text-sm leading-relaxed text-slate-600',
-                text: step.desc,
+                className: 'mt-1 text-xs font-medium text-slate-500',
+                text: item.char.role,
               }),
             ],
           }),
-        ),
-      }),
-      createEl('div', {
-        className:
-          'mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border-[1.5px] border-slate-900 bg-emerald-50 p-6 sm:flex-row',
-        children: [
           createEl('div', {
+            className: 'mt-3 rounded-xl border-[1.5px] border-slate-900 bg-slate-50 p-3',
             children: [
-              createEl('h3', {
-                className: 'text-lg font-extrabold text-slate-900',
-                text: 'Tahu warung atau pasar murah di dekat kostmu?',
+              createEl('p', {
+                className: 'text-[11px] font-bold text-emerald-700',
+                text: item.char.name,
               }),
               createEl('p', {
-                className: 'mt-1 text-sm text-slate-600',
-                text: 'Lihat direktori warung Indramayu dan bantu rekomendasikan tempat makan ramah dompet.',
+                className: 'mt-0.5 text-xs text-slate-700',
+                text: `“${'quote' in item.char ? item.char.quote : 'greeting' in item.char ? item.char.greeting : item.char.temptation}”`,
               }),
             ],
-          }),
-          createButton({
-            label: 'Buka Lokasi Warung',
-            variant: 'secondary',
-            icon: Compass,
-            onClick: () => {
-              window.location.href = '/lokasi.html';
-            },
           }),
         ],
       }),
-    ],
+    ),
   });
 
   const footer = createEl('footer', {
-    className: 'border-t border-slate-200 bg-white py-8',
+    className: 'mt-14 border-t border-slate-200 bg-white py-8',
     children: [
       createEl('div', {
         className: 'mx-auto flex max-w-6xl flex-col gap-3 px-4 text-xs text-slate-600 sm:px-6',
@@ -921,18 +1442,90 @@ function createHowItWorksAndFooter(): HTMLElement {
                 ],
               }),
               createEl('span', {
-                text: 'IT Competition 2026 (HIMATIF POLINDRA) · Cabang Web Development',
+                text: 'IT Competition 2026 (HIMATIF POLINDRA) · Web Development',
               }),
             ],
           }),
           createEl('p', { text: COPY.brand.disclaimer }),
-          createEl('p', { text: COPY.brand.sampleDataNotice }),
+          createEl('p', { text: COPY.brand.dataSourceNotice }),
         ],
       }),
     ],
   });
 
-  return createEl('div', { children: [stepsSection, footer] });
+  return createEl('div', {
+    children: [
+      createEl('section', {
+        id: 'cara-kerja',
+        className: 'reveal-on-scroll mx-auto max-w-6xl px-4 py-12 sm:px-6',
+        children: [
+          createEl('div', {
+            className: 'text-center',
+            children: [
+              createEl('p', {
+                className: 'text-xs font-semibold text-emerald-700',
+                text: 'Cara kerja',
+              }),
+              createEl('h2', {
+                className: 'mt-1 text-3xl font-extrabold tracking-tight text-slate-900',
+                text: COPY.landing.stepsTitle,
+              }),
+            ],
+          }),
+          createEl('div', {
+            className: 'mt-8 flex flex-col items-stretch gap-4 md:flex-row md:items-center',
+            children: stepElements,
+          }),
+        ],
+      }),
+      createEl('section', {
+        className: 'mx-auto max-w-6xl px-4 py-10 sm:px-6',
+        children: [
+          createEl('div', {
+            className: 'text-center',
+            children: [
+              createEl('p', {
+                className: 'text-xs font-semibold text-emerald-700',
+                text: 'Penghuni Gang Mangga',
+              }),
+              createEl('h2', {
+                className: 'mt-1 text-3xl font-extrabold tracking-tight text-slate-900',
+                text: 'Kenalan sama geng-nya',
+              }),
+            ],
+          }),
+          charGrid,
+          createEl('div', {
+            className:
+              'reveal-on-scroll mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border-[1.5px] border-slate-900 bg-amber-50 p-6 sm:flex-row',
+            children: [
+              createEl('div', {
+                children: [
+                  createEl('h3', {
+                    className: 'text-lg font-extrabold text-slate-900',
+                    text: 'Tahu warung atau pasar murah di dekat kostmu?',
+                  }),
+                  createEl('p', {
+                    className: 'mt-1 text-xs text-slate-700',
+                    text: 'Rekomendasikan lewat form kontribusi — masuk antrean verifikasi admin sebelum tampil ke publik.',
+                  }),
+                ],
+              }),
+              createButton({
+                label: 'Buka lokasi warung',
+                variant: 'secondary',
+                icon: Compass,
+                onClick: () => {
+                  window.location.href = '/lokasi.html';
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+      footer,
+    ],
+  });
 }
 
 if (root) {
@@ -940,8 +1533,11 @@ if (root) {
     createNavbar(),
     createHeroSection(),
     createStigmaBanner(),
-    createMetricsAndStorySection(),
-    createGuestCalculatorSection(),
-    createHowItWorksAndFooter(),
+    createStoryAndMetricsSection(),
+    createBentoFeaturesSection(),
+    createSplitTicketCalculator(),
+    createIndramayuPricesSection(),
+    createStepsCharactersAndFooter(),
   ]);
+  initScrollReveals(root);
 }

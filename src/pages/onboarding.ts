@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { ArrowLeft, ArrowRight } from 'lucide';
+import { ArrowLeft, ArrowRight, Moon, Sun, Sunrise } from 'lucide';
 import {
   createBadge,
   createButton,
@@ -7,7 +7,7 @@ import {
   createSiNasiIllustration,
 } from '../components';
 import { COPY } from '../content/copy';
-import { createEl, replaceContent } from '../lib/dom';
+import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 
 const ONBOARDING_DONE_KEY = 'ngekossehat:onboarding_done:v1';
 const root = document.getElementById('app');
@@ -33,7 +33,8 @@ function renderSlide(): void {
     children: [
       createBadge(slide.step, 'emerald'),
       createEl('button', {
-        className: 'min-h-11 px-3 text-sm font-bold text-slate-600 hover:text-slate-900',
+        className:
+          'ui-tactile min-h-11 px-3 text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer',
         attrs: { type: 'button' },
         text: COPY.actions.skip,
         on: { click: finishOnboarding },
@@ -45,11 +46,11 @@ function renderSlide(): void {
     currentIndex === 0
       ? createEl('div', {
           className:
-            'mx-auto flex flex-col items-center justify-center rounded-3xl border-[1.5px] border-slate-900 bg-emerald-50 p-6',
+            'anim-hero-1 mx-auto flex flex-col items-center justify-center rounded-3xl border-[1.5px] border-slate-900 bg-emerald-50 p-6',
           children: [
             createEl('p', {
               className:
-                'mb-3 rounded-2xl border border-slate-900 bg-white px-4 py-2 text-center text-sm font-bold text-slate-900',
+                'mb-3 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-sm font-bold text-slate-900',
               text: slide.bubble,
             }),
             createSiNasiIllustration(128),
@@ -58,28 +59,52 @@ function renderSlide(): void {
       : currentIndex === 1
         ? createEl('div', {
             className:
-              'mx-auto rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 text-center sketch-card-emerald',
+              'anim-hero-1 sketch-card-emerald mx-auto rounded-3xl bg-white p-6 text-center',
             children: [
               createEl('p', {
-                className: 'text-3xl font-extrabold text-slate-900 tabular-nums',
+                className: 'text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums',
                 text: 'Rp25rb',
               }),
+              createEl('p', {
+                className: 'mt-1 font-hand text-2xl text-emerald-700',
+                text: slide.bubble,
+              }),
               createEl('div', {
-                className: 'mt-4 grid grid-cols-3 gap-2',
+                className: 'mt-5 grid grid-cols-3 gap-2.5',
                 children: [
-                  { label: 'Sarapan 25%', val: 'Rp6.250', bg: 'bg-amber-50 border-amber-300' },
-                  { label: 'Siang 40%', val: 'Rp10.000', bg: 'bg-emerald-50 border-emerald-400' },
-                  { label: 'Malam 35%', val: 'Rp8.750', bg: 'bg-sky-50 border-sky-300' },
+                  {
+                    label: 'Sarapan 25%',
+                    val: 'Rp6.250',
+                    bg: 'bg-amber-50 border-amber-300',
+                    icon: Sunrise,
+                  },
+                  {
+                    label: 'Siang 40%',
+                    val: 'Rp10.000',
+                    bg: 'bg-emerald-50 border-emerald-400',
+                    icon: Sun,
+                  },
+                  {
+                    label: 'Malam 35%',
+                    val: 'Rp8.750',
+                    bg: 'bg-sky-50 border-sky-300',
+                    icon: Moon,
+                  },
                 ].map((b) =>
                   createEl('div', {
-                    className: `rounded-2xl border p-2.5 ${b.bg}`,
+                    className: `rounded-2xl border-[1.5px] p-3 ${b.bg}`,
                     children: [
+                      createEl('div', {
+                        className:
+                          'mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-900 border border-slate-900',
+                        children: [createLucideIcon(b.icon, { size: 17 })],
+                      }),
                       createEl('p', {
-                        className: 'text-[10px] font-bold uppercase text-slate-600',
+                        className: 'mt-2 text-[10px] font-bold text-slate-600',
                         text: b.label,
                       }),
                       createEl('p', {
-                        className: 'mt-1 text-sm font-extrabold text-slate-900 tabular-nums',
+                        className: 'mt-0.5 text-xs font-extrabold text-slate-900 tabular-nums',
                         text: b.val,
                       }),
                     ],
@@ -90,8 +115,18 @@ function renderSlide(): void {
           })
         : createEl('div', {
             className:
-              'mx-auto flex items-center justify-center gap-4 rounded-3xl border-[1.5px] border-slate-900 bg-amber-50 p-6',
-            children: [createMiKritingIllustration(92), createSiNasiIllustration(92)],
+              'anim-hero-1 relative mx-auto rounded-3xl border-[1.5px] border-slate-900 bg-amber-50 p-6',
+            children: [
+              createEl('div', {
+                className: 'flex items-center justify-center gap-4',
+                children: [createMiKritingIllustration(92), createSiNasiIllustration(92)],
+              }),
+              createEl('p', {
+                className:
+                  'mt-3 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-xs font-bold text-slate-900',
+                text: slide.bubble,
+              }),
+            ],
           });
 
   const dots = createEl('div', {
@@ -100,9 +135,8 @@ function renderSlide(): void {
     children: slides.map((_, idx) =>
       createEl('span', {
         className:
-          idx === currentIndex
-            ? 'h-2.5 w-7 rounded-full bg-emerald-700 transition-all'
-            : 'h-2.5 w-2.5 rounded-full bg-slate-300',
+          'h-2.5 rounded-full transition-all duration-150 ' +
+          (idx === currentIndex ? 'w-7 bg-emerald-700' : 'w-2.5 bg-slate-300'),
       }),
     ),
   });
@@ -123,15 +157,14 @@ function renderSlide(): void {
           })
         : null,
       createButton({
-        label: isLast ? 'Mulai Bab 1-ku' : 'Lanjut',
+        label: isLast ? 'Mulai bab 1-ku' : 'Lanjut',
         variant: isLast ? 'accent' : 'primary',
         icon: ArrowRight,
         iconPosition: 'right',
         fullWidth: true,
         onClick: () => {
-          if (isLast) {
-            finishOnboarding();
-          } else {
+          if (isLast) finishOnboarding();
+          else {
             currentIndex += 1;
             renderSlide();
           }
@@ -149,7 +182,8 @@ function renderSlide(): void {
         children: [
           illustrationBox,
           createEl('h1', {
-            className: 'mt-6 text-center text-3xl font-extrabold leading-tight text-slate-900',
+            className:
+              'mt-6 text-center text-3xl font-extrabold leading-tight tracking-tight text-slate-900',
             text: slide.title,
           }),
           createEl('p', {
@@ -165,5 +199,15 @@ function renderSlide(): void {
 
   replaceContent(root, [card]);
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' && currentIndex < COPY.onboarding.slides.length - 1) {
+    currentIndex += 1;
+    renderSlide();
+  } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
+    currentIndex -= 1;
+    renderSlide();
+  }
+});
 
 renderSlide();

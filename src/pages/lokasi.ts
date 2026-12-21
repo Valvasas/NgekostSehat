@@ -1,11 +1,21 @@
 import '../styles/main.css';
-import { Check, ExternalLink, MapPin, Plus, Search, Store } from 'lucide';
+import {
+  ArrowRight,
+  Check,
+  ExternalLink,
+  MapPin,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShoppingBasket,
+  Store,
+} from 'lucide';
+import { fetchFoodPrices } from '../api/foodPrices';
 import { fetchCities } from '../api/menus';
 import { fetchApprovedPlaces, submitPlace } from '../api/places';
 import {
-  createAppHeader,
+  createAppShell,
   createBadge,
-  createBottomNav,
   createBuTiniAvatar,
   createButton,
   createEmptyState,
@@ -16,38 +26,136 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
-import type { City, Place, PlaceType } from '../types/domain';
+import { formatRupiah } from '../lib/format';
+import { triggerErrorShake } from '../lib/motion';
+import type { City, FoodCommodityCategory, FoodPriceItem, Place, PlaceType } from '../types/domain';
 
 const root = document.getElementById('app');
+
+const CATEGORY_LABELS: Record<'semua' | FoodCommodityCategory, string> = {
+  semua: 'Semua',
+  pokok: 'Bahan Pokok',
+  protein: 'Protein',
+  sayur: 'Sayur',
+  bumbu: 'Bumbu & Minyak',
+};
 
 async function initPage(): Promise<void> {
   if (!root) return;
 
-  const header = createAppHeader({ title: 'Lokasi Warung & Pasar' });
   replaceContent(root, [
-    header,
-    createEl('div', {
-      className: 'mx-auto max-w-md px-4 py-6',
-      children: [createSkeletonList(3, 'Memuat lokasi warung terdekat')],
+    createAppShell({
+      activeTab: 'lokasi',
+      title: 'Lokasi & Harga Pangan',
+      subtitle: 'Direktori warung ramah mahasiswa dan patokan harga pasar Kab. Indramayu',
+      content: createSkeletonList(3, 'Memuat lokasi & harga pangan Indramayu'),
     }),
-    createBottomNav('lokasi'),
   ]);
 
-  const [citiesRes, placesRes] = await Promise.all([fetchCities(), fetchApprovedPlaces()]);
+  const [citiesRes, placesRes, pricesRes] = await Promise.all([
+    fetchCities(),
+    fetchApprovedPlaces(),
+    fetchFoodPrices(),
+  ]);
   const cities: City[] = citiesRes.data ?? [];
   const allPlaces: Place[] = placesRes.data ?? [];
+  const foodPrices: FoodPriceItem[] = pricesRes.data ?? [];
 
   let activeCityId = cities.find((c) => c.name === 'Indramayu')?.id ?? cities[0]?.id ?? '';
+  let activeTab: 'places' | 'prices' =
+    window.location.hash === '#harga-pangan' ? 'prices' : 'places';
   let activeFilter: 'semua' | PlaceType = 'semua';
+  let activeFoodCat: 'semua' | FoodCommodityCategory = 'semua';
   let searchQuery = '';
+  let foodSearch = '';
   let viewMode: 'list' | 'form' | 'submitted' = 'list';
   let submittedPlaceName = '';
 
-  const container = createEl('div', {
-    className: 'mx-auto max-w-md space-y-4 px-4 pt-4 pb-24',
-  });
+  const container = createEl('div', { className: 'space-y-4' });
 
-  function renderList(): void {
+  function renderTopTabBar(): HTMLElement {
+    return createEl('div', {
+      className:
+        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5',
+      children: [
+        createEl('div', {
+          className: 'flex flex-wrap gap-1.5',
+          attrs: { role: 'tablist', 'aria-label': 'Mode tampilan lokasi' },
+          children: [
+            createEl('button', {
+              className:
+                'ui-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm cursor-pointer ' +
+                (activeTab === 'places'
+                  ? 'bg-emerald-700 font-bold text-white'
+                  : 'font-semibold text-slate-700 hover:bg-slate-100'),
+              attrs: {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': String(activeTab === 'places'),
+              },
+              children: [
+                createLucideIcon(Store, { size: 16 }),
+                `Warung & Pasar (${allPlaces.length})`,
+              ],
+              on: {
+                click: () => {
+                  activeTab = 'places';
+                  viewMode = 'list';
+                  window.history.replaceState(null, '', '#warung');
+                  render();
+                },
+              },
+            }),
+            createEl('button', {
+              className:
+                'ui-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm cursor-pointer ' +
+                (activeTab === 'prices'
+                  ? 'bg-emerald-700 font-bold text-white'
+                  : 'font-semibold text-slate-700 hover:bg-slate-100'),
+              attrs: {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': String(activeTab === 'prices'),
+              },
+              children: [
+                createLucideIcon(ShoppingBasket, { size: 16 }),
+                `Patokan Harga Pangan (${foodPrices.length})`,
+              ],
+              on: {
+                click: () => {
+                  activeTab = 'prices';
+                  viewMode = 'list';
+                  window.history.replaceState(null, '', '#harga-pangan');
+                  render();
+                },
+              },
+            }),
+          ],
+        }),
+        activeTab === 'places' && viewMode === 'list'
+          ? createButton({
+              label: 'Tambah Info Warung',
+              variant: 'accent',
+              icon: Plus,
+              onClick: () => {
+                viewMode = 'form';
+                render();
+              },
+            })
+          : createEl('a', {
+              className:
+                'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100',
+              attrs: { href: '/admin.html' },
+              children: [
+                createLucideIcon(ShieldCheck, { size: 15, className: 'text-emerald-700' }),
+                'Kelola di Admin',
+              ],
+            }),
+      ],
+    });
+  }
+
+  function renderPlacesList(): HTMLElement[] {
     const city = cities.find((c) => c.id === activeCityId);
     const filtered = allPlaces.filter((place) => {
       if (activeFilter !== 'semua' && place.type !== activeFilter) return false;
@@ -59,166 +167,212 @@ async function initPage(): Promise<void> {
       return true;
     });
 
-    const searchField = createInputField({
-      id: 'place-search',
-      name: 'search',
-      label: 'Cari warung atau pasar',
-      type: 'search',
-      value: searchQuery,
-      placeholder: 'Cari warteg, pasar, atau jalan...',
-      onInput: (val) => {
-        searchQuery = val;
-        renderList();
-      },
-    });
-
-    const filterChips = createEl('div', {
-      className: 'flex flex-wrap gap-1.5',
-      children: (
-        [
-          { key: 'semua', label: 'Semua' },
-          { key: 'warung', label: 'Warteg / Warung' },
-          { key: 'pasar', label: 'Pasar' },
-          { key: 'toko', label: 'Toko / Katering' },
-        ] as const
-      ).map((item) => {
-        const active = activeFilter === item.key;
-        return createEl('button', {
-          className: active
-            ? 'inline-flex min-h-11 items-center gap-1 rounded-full border-[1.5px] border-emerald-600 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-700'
-            : 'inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700',
-          attrs: { type: 'button', 'aria-pressed': String(active) },
-          children: [active ? createLucideIcon(Check, { size: 14 }) : null, item.label],
-          on: {
-            click: () => {
-              activeFilter = item.key;
-              renderList();
-            },
-          },
-        });
-      }),
-    });
-
-    const cityBanner = createEl('section', {
-      className: 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4',
+    const controlRow = createEl('section', {
+      className: 'grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-12',
       children: [
-        createEl('p', {
-          className: 'text-xs font-bold text-emerald-900',
-          text: 'Indeks harga kota',
-        }),
-        createEl('p', {
-          className: 'mt-1 text-xs leading-relaxed text-emerald-800',
-          text: `Harga menu = harga dasar × indeks kota (${city ? `${city.name} ×${city.priceIndex}` : 'Indramayu ×1,0'}).`,
+        createEl('div', {
+          className: 'lg:col-span-5',
+          children: [
+            createInputField({
+              id: 'place-search',
+              name: 'search',
+              label: 'Cari warung atau pasar',
+              type: 'search',
+              value: searchQuery,
+              placeholder: 'Cari warteg, pasar, atau jalan...',
+              onInput: (val) => {
+                searchQuery = val;
+                const gridWrap = document.getElementById('places-grid-wrap');
+                if (gridWrap) replaceContent(gridWrap, buildPlaceCards());
+              },
+            }).wrapper,
+          ],
         }),
         createEl('div', {
-          className: 'mt-2.5 flex flex-wrap gap-1.5',
-          children: cities.map((c) => {
-            const active = c.id === activeCityId;
-            return createEl('button', {
-              className: active
-                ? 'min-h-11 rounded-full border-[1.5px] border-emerald-700 bg-white px-3 text-xs font-bold text-emerald-800'
-                : 'min-h-11 rounded-full border border-emerald-200 bg-white/70 px-3 text-xs font-medium text-slate-700',
-              attrs: { type: 'button' },
-              text: `${c.name} ×${c.priceIndex}`,
-              on: {
-                click: () => {
-                  activeCityId = c.id;
-                  renderList();
-                },
-              },
-            });
-          }),
+          className: 'space-y-2 lg:col-span-7',
+          children: [
+            createEl('p', {
+              className: 'text-xs font-bold text-slate-700',
+              text: 'Kategori & indeks kota',
+            }),
+            createEl('div', {
+              className: 'flex flex-wrap gap-1.5',
+              children: (
+                [
+                  { key: 'semua', label: 'Semua' },
+                  { key: 'warung', label: 'Warteg / Warung' },
+                  { key: 'pasar', label: 'Pasar' },
+                  { key: 'toko', label: 'Toko / Katering' },
+                ] as const
+              ).map((item) => {
+                const active = activeFilter === item.key;
+                return createEl('button', {
+                  className:
+                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-xs cursor-pointer ' +
+                    (active
+                      ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
+                      : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                  attrs: { type: 'button', 'aria-pressed': String(active) },
+                  children: [active ? createLucideIcon(Check, { size: 13 }) : null, item.label],
+                  on: {
+                    click: () => {
+                      activeFilter = item.key;
+                      render();
+                    },
+                  },
+                });
+              }),
+            }),
+            createEl('div', {
+              className: 'flex flex-wrap items-center gap-1.5 pt-1',
+              children: cities.map((c) => {
+                const active = c.id === activeCityId;
+                return createEl('button', {
+                  className:
+                    'ui-tactile min-h-9 rounded-full px-3 text-[11px] cursor-pointer ' +
+                    (active
+                      ? 'border border-emerald-700 bg-emerald-700 font-bold text-white'
+                      : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'),
+                  attrs: { type: 'button' },
+                  text: `${c.name} ×${c.priceIndex}`,
+                  on: {
+                    click: () => {
+                      activeCityId = c.id;
+                      render();
+                    },
+                  },
+                });
+              }),
+            }),
+          ],
         }),
       ],
     });
 
-    const placeCards =
-      filtered.length === 0
-        ? [
-            createEmptyState({
-              title: 'Belum ada lokasi di filter ini',
-              description:
-                'Data warung terus bertambah dari kontribusi anak kost. Coba ubah kota atau tambah info warung!',
-              actionLabel: 'Tambah Info Warung',
-              onAction: () => {
-                viewMode = 'form';
-                render();
-              },
-            }),
-          ]
-        : filtered.map((place) => {
-            const mapsUrl =
-              place.lat !== null && place.lng !== null
-                ? `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`
-                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
+    function buildPlaceCards(): HTMLElement[] {
+      const qFiltered = allPlaces.filter((place) => {
+        if (activeFilter !== 'semua' && place.type !== activeFilter) return false;
+        if (place.cityId && activeCityId && place.cityId !== activeCityId) return false;
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          return place.name.toLowerCase().includes(q) || place.address.toLowerCase().includes(q);
+        }
+        return true;
+      });
 
-            return createEl('article', {
-              className: 'rounded-2xl border border-slate-200 bg-white p-4',
+      if (qFiltered.length === 0) {
+        return [
+          createEl('div', {
+            className: 'md:col-span-2',
+            children: [
+              createEmptyState({
+                title: 'Belum ada lokasi di filter ini',
+                description:
+                  'Data warung terus bertambah dari kontribusi anak kost. Coba ubah kota atau tambah info warung!',
+                actionLabel: 'Tambah Info Warung',
+                onAction: () => {
+                  viewMode = 'form';
+                  render();
+                },
+              }),
+            ],
+          }),
+        ];
+      }
+
+      return qFiltered.map((place) => {
+        const mapsUrl =
+          place.lat !== null && place.lng !== null
+            ? `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
+
+        return createEl('article', {
+          className:
+            'flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-emerald-300',
+          children: [
+            createEl('div', {
+              className: 'flex items-start justify-between gap-3',
               children: [
                 createEl('div', {
-                  className: 'flex items-start justify-between gap-3',
+                  className: 'flex min-w-0 items-start gap-3',
                   children: [
+                    createEl('span', {
+                      className:
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-emerald-50 text-emerald-700',
+                      children: [createLucideIcon(Store, { size: 20 })],
+                    }),
                     createEl('div', {
-                      className: 'flex items-start gap-3',
+                      className: 'min-w-0',
                       children: [
-                        createEl('span', {
-                          className:
-                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-emerald-50 text-emerald-700',
-                          children: [createLucideIcon(Store, { size: 20 })],
+                        createEl('h3', {
+                          className: 'text-sm font-bold text-slate-900',
+                          text: place.name,
                         }),
-                        createEl('div', {
-                          children: [
-                            createEl('h3', {
-                              className: 'text-sm font-bold text-slate-900',
-                              text: place.name,
-                            }),
-                            createEl('p', {
-                              className: 'mt-0.5 text-xs text-slate-600',
-                              text: `${COPY.placeTypeLabels[place.type]} · ${place.address}`,
-                            }),
-                          ],
+                        createEl('p', {
+                          className: 'mt-0.5 text-xs text-slate-600',
+                          text: `${COPY.placeTypeLabels[place.type]} · ${place.address}`,
                         }),
                       ],
                     }),
-                    createBadge(COPY.badges.verifiedPlace, 'emerald'),
                   ],
                 }),
-                createEl('div', {
+                createBadge(COPY.badges.verifiedPlace, 'emerald'),
+              ],
+            }),
+            createEl('div', {
+              className:
+                'mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs',
+              children: [
+                createEl('span', {
+                  className: 'font-semibold text-slate-700 tabular-nums',
+                  text: place.priceRange,
+                }),
+                createEl('a', {
                   className:
-                    'mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs',
-                  children: [
-                    createEl('span', {
-                      className: 'font-semibold text-slate-700',
-                      text: place.priceRange,
-                    }),
-                    createEl('a', {
-                      className:
-                        'inline-flex min-h-11 items-center gap-1 font-bold text-emerald-700 hover:underline',
-                      attrs: { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer' },
-                      children: ['Buka Maps', createLucideIcon(ExternalLink, { size: 14 })],
-                    }),
-                  ],
+                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-bold text-emerald-700 hover:bg-emerald-50',
+                  attrs: { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer' },
+                  children: ['Buka Maps', createLucideIcon(ExternalLink, { size: 14 })],
                 }),
               ],
-            });
-          });
+            }),
+          ],
+        });
+      });
+    }
+
+    const indexNote = createEl('div', {
+      className: 'flex items-center gap-2 text-xs text-slate-600',
+      children: [
+        createLucideIcon(Search, { size: 14, className: 'text-slate-400' }),
+        createEl('span', {
+          text: `Menampilkan ${filtered.length} lokasi terverifikasi di ${city?.name ?? 'Indramayu'} (indeks harga ×${city?.priceIndex ?? 1}).`,
+        }),
+      ],
+    });
+
+    const placesGrid = createEl('div', {
+      id: 'places-grid-wrap',
+      className: 'grid gap-4 md:grid-cols-2',
+      children: buildPlaceCards(),
+    });
 
     const contributeCta = createEl('section', {
-      className: 'sketch-card-amber rounded-2xl bg-amber-50 p-4',
+      className:
+        'sketch-card-amber flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
       children: [
         createEl('div', {
           className: 'flex items-center gap-3',
           children: [
-            createBuTiniAvatar(48),
+            createBuTiniAvatar(50),
             createEl('div', {
               children: [
                 createEl('h3', {
                   className: 'text-sm font-extrabold text-slate-900',
-                  text: 'Tahu warung murah lain?',
+                  text: 'Tahu warung murah atau pasar lain di dekat kampus?',
                 }),
                 createEl('p', {
                   className: 'text-xs text-slate-700',
-                  text: 'Usulanmu masuk antrean cek tim (`pending`) sebelum tampil terverifikasi.',
+                  text: 'Usulanmu masuk antrean cek admin sebelum tampil berstatus Terverifikasi.',
                 }),
               ],
             }),
@@ -228,8 +382,6 @@ async function initPage(): Promise<void> {
           label: 'Tambah Info Warung',
           variant: 'accent',
           icon: Plus,
-          fullWidth: true,
-          className: 'mt-3',
           onClick: () => {
             viewMode = 'form';
             render();
@@ -238,26 +390,197 @@ async function initPage(): Promise<void> {
       ],
     });
 
-    replaceContent(container, [
-      createEl('div', {
-        className: 'flex items-center gap-2',
+    return [controlRow, indexNote, placesGrid, contributeCta];
+  }
+
+  function renderFoodPricesTab(): HTMLElement[] {
+    const tbody = createEl('tbody', { className: 'divide-y divide-slate-100' });
+    const countLabel = createEl('p', {
+      className: 'text-xs font-medium text-slate-600 tabular-nums',
+    });
+
+    function populateTable(): void {
+      const q = foodSearch.trim().toLowerCase();
+      const rows = foodPrices.filter((item) => {
+        if (activeFoodCat !== 'semua' && item.category !== activeFoodCat) return false;
+        if (q) {
+          return (
+            item.commodity.toLowerCase().includes(q) ||
+            item.marketSource.toLowerCase().includes(q) ||
+            item.referenceNote.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      });
+
+      countLabel.textContent = `${rows.length} dari ${foodPrices.length} komoditas pangan ditampilkan`;
+
+      replaceContent(
+        tbody,
+        rows.length === 0
+          ? [
+              createEl('tr', {
+                children: [
+                  createEl('td', {
+                    className: 'px-4 py-8 text-center text-xs text-slate-500',
+                    attrs: { colspan: 5 },
+                    text: 'Tidak ada bahan pangan yang cocok dengan pencarianmu.',
+                  }),
+                ],
+              }),
+            ]
+          : rows.map((item) =>
+              createEl('tr', {
+                className: 'hover:bg-slate-50/80',
+                children: [
+                  createEl('td', {
+                    className: 'px-4 py-3',
+                    children: [
+                      createEl('p', {
+                        className: 'text-xs font-bold text-slate-900',
+                        text: item.commodity,
+                      }),
+                      createEl('p', {
+                        className: 'text-[11px] text-slate-500',
+                        text: CATEGORY_LABELS[item.category],
+                      }),
+                    ],
+                  }),
+                  createEl('td', {
+                    className: 'px-4 py-3 text-right text-xs font-bold text-slate-900 tabular-nums',
+                    text: `${formatRupiah(item.priceIdr)}/${item.unit}`,
+                  }),
+                  createEl('td', {
+                    className: 'px-4 py-3 text-xs text-slate-700',
+                    text: item.portionAmount,
+                  }),
+                  createEl('td', {
+                    className:
+                      'px-4 py-3 text-right text-xs font-extrabold text-emerald-700 tabular-nums',
+                    text: formatRupiah(item.portionPriceIdr),
+                  }),
+                  createEl('td', {
+                    className: 'px-4 py-3 text-[11px] text-slate-600',
+                    children: [
+                      createEl('p', {
+                        className: 'font-semibold text-slate-800',
+                        text: item.marketSource,
+                      }),
+                      createEl('p', { className: 'text-slate-500', text: item.referenceNote }),
+                    ],
+                  }),
+                ],
+              }),
+            ),
+      );
+    }
+
+    const searchField = createInputField({
+      id: 'food-price-search',
+      name: 'foodSearch',
+      label: 'Cari komoditas bahan pangan',
+      type: 'search',
+      value: foodSearch,
+      placeholder: 'Contoh: beras, telur, ayam, minyak...',
+      onInput: (val) => {
+        foodSearch = val;
+        populateTable();
+      },
+    });
+
+    const catRow = createEl('div', { className: 'flex flex-wrap gap-1.5' });
+    function renderCatPills(): void {
+      replaceContent(
+        catRow,
+        (['semua', 'pokok', 'protein', 'sayur', 'bumbu'] as const).map((cat) => {
+          const active = activeFoodCat === cat;
+          return createEl('button', {
+            className:
+              'ui-tactile min-h-10 rounded-full px-3.5 text-xs cursor-pointer ' +
+              (active
+                ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
+                : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+            attrs: { type: 'button', 'aria-pressed': String(active) },
+            text: CATEGORY_LABELS[cat],
+            on: {
+              click: () => {
+                activeFoodCat = cat;
+                renderCatPills();
+                populateTable();
+              },
+            },
+          });
+        }),
+      );
+    }
+
+    renderCatPills();
+    populateTable();
+
+    return [
+      createEl('section', {
+        className: 'rounded-2xl border border-slate-200 bg-white p-4',
         children: [
-          createLucideIcon(Search, { size: 16, className: 'text-slate-500' }),
-          createEl('span', {
-            className: 'text-xs font-bold text-slate-700',
-            text: 'Direktori Ramah Anak Kost',
+          createEl('div', {
+            className: 'flex flex-wrap items-end justify-between gap-4',
+            children: [
+              createEl('div', { className: 'w-full max-w-sm', children: [searchField.wrapper] }),
+              catRow,
+            ],
+          }),
+          createEl('div', {
+            className: 'mt-3 flex flex-wrap items-center justify-between gap-2',
+            children: [
+              countLabel,
+              createEl('p', {
+                className: 'text-[11px] text-slate-500',
+                text: 'Sumber: pantauan pasar Kec. Terisi, Kertasemaya, Krangkeng & estimasi lokal Indramayu 2025–2026.',
+              }),
+            ],
           }),
         ],
       }),
-      searchField.wrapper,
-      filterChips,
-      cityBanner,
-      ...placeCards,
-      contributeCta,
-    ]);
+      createEl('section', {
+        className: 'overflow-hidden rounded-2xl border border-slate-200 bg-white',
+        children: [
+          createEl('div', {
+            className: 'overflow-x-auto',
+            children: [
+              createEl('table', {
+                className: 'w-full min-w-[680px] text-left',
+                children: [
+                  createEl('thead', {
+                    className:
+                      'border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                    children: [
+                      createEl('tr', {
+                        children: [
+                          createEl('th', { className: 'px-4 py-3', text: 'Komoditas' }),
+                          createEl('th', {
+                            className: 'px-4 py-3 text-right',
+                            text: 'Harga pasar',
+                          }),
+                          createEl('th', { className: 'px-4 py-3', text: 'Takaran 1 porsi' }),
+                          createEl('th', {
+                            className: 'px-4 py-3 text-right',
+                            text: 'Modal / porsi',
+                          }),
+                          createEl('th', { className: 'px-4 py-3', text: 'Sumber & catatan' }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  tbody,
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ];
   }
 
-  function renderForm(): void {
+  function renderForm(): HTMLElement {
     let type: PlaceType = 'warung';
     const nameField = createInputField({
       id: 'contrib-name',
@@ -308,9 +631,10 @@ async function initPage(): Promise<void> {
         (['warung', 'pasar', 'toko'] as const).map((t) =>
           createEl('button', {
             className:
-              type === t
-                ? 'min-h-11 rounded-full border-[1.5px] border-emerald-600 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-700'
-                : 'min-h-11 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700',
+              'ui-tactile min-h-11 rounded-full px-3.5 text-xs cursor-pointer ' +
+              (type === t
+                ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
+                : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
             attrs: { type: 'button' },
             text: COPY.placeTypeLabels[t],
             on: {
@@ -333,7 +657,7 @@ async function initPage(): Promise<void> {
     });
 
     const form = createEl('form', {
-      className: 'space-y-4 rounded-2xl border border-slate-200 bg-white p-5',
+      className: 'mx-auto max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6',
       on: {
         submit: async (e) => {
           e.preventDefault();
@@ -347,18 +671,21 @@ async function initPage(): Promise<void> {
 
           if (!name) {
             nameField.setError('Nama tempat wajib diisi.');
+            triggerErrorShake(form);
             return;
           }
           if (!address) {
             addressField.setError('Alamat patokan wajib diisi.');
+            triggerErrorShake(form);
             return;
           }
           if (!priceRange) {
             priceField.setError('Kisaran harga wajib diisi.');
+            triggerErrorShake(form);
             return;
           }
 
-          submitBtn.disabled = true;
+          submitBtn.setLoading(true, 'Mengirim...');
           const res = await submitPlace({
             cityId: activeCityId,
             name,
@@ -366,7 +693,7 @@ async function initPage(): Promise<void> {
             address,
             priceRange,
           });
-          submitBtn.disabled = false;
+          submitBtn.setLoading(false);
 
           if (res.error) {
             showToast({ message: res.error });
@@ -428,16 +755,16 @@ async function initPage(): Promise<void> {
       ],
     });
 
-    replaceContent(container, [form]);
+    return form;
   }
 
-  function renderSubmitted(): void {
-    const card = createEl('section', {
-      className: 'sketch-card-emerald rounded-3xl bg-white p-6 text-center',
+  function renderSubmitted(): HTMLElement {
+    return createEl('section', {
+      className: 'sketch-card-emerald mx-auto max-w-lg rounded-3xl bg-white p-6 text-center',
       children: [
         createEl('div', {
           className: 'flex justify-center',
-          children: [createSiNasiIllustration(96)],
+          children: [createSiNasiIllustration(92)],
         }),
         createEl('h2', {
           className: 'mt-3 text-2xl font-extrabold text-slate-900',
@@ -476,41 +803,67 @@ async function initPage(): Promise<void> {
             }),
             createEl('div', {
               className: 'flex items-center gap-2 font-semibold text-amber-700',
-              children: [createLucideIcon(MapPin, { size: 15 }), '2. Dicek oleh tim NgekosSehat'],
+              children: [
+                createLucideIcon(MapPin, { size: 15 }),
+                '2. Menunggu tinjauan Admin Verifikator',
+              ],
             }),
             createEl('div', {
               className: 'flex items-center gap-2 text-slate-500',
               children: [
                 createLucideIcon(Store, { size: 15 }),
-                '3. Tampil berstatus Terverifikasi',
+                '3. Tampil publik berstatus Terverifikasi',
               ],
             }),
           ],
         }),
-        createButton({
-          label: 'Kembali ke Lokasi',
-          variant: 'primary',
-          fullWidth: true,
-          className: 'mt-5',
-          onClick: () => {
-            viewMode = 'list';
-            render();
-          },
+        createEl('div', {
+          className: 'mt-5 grid gap-2.5 sm:grid-cols-2',
+          children: [
+            createButton({
+              label: 'Kembali ke Lokasi',
+              variant: 'secondary',
+              fullWidth: true,
+              onClick: () => {
+                viewMode = 'list';
+                render();
+              },
+            }),
+            createEl('a', {
+              className:
+                'sketch-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800',
+              attrs: { href: '/admin.html' },
+              children: ['Tinjau di Panel Admin', createLucideIcon(ArrowRight, { size: 15 })],
+            }),
+          ],
         }),
       ],
     });
-
-    replaceContent(container, [card]);
   }
 
   function render(): void {
-    if (viewMode === 'form') renderForm();
-    else if (viewMode === 'submitted') renderSubmitted();
-    else renderList();
+    const bodyNodes: HTMLElement[] = [renderTopTabBar()];
+    if (viewMode === 'form') {
+      bodyNodes.push(renderForm());
+    } else if (viewMode === 'submitted') {
+      bodyNodes.push(renderSubmitted());
+    } else if (activeTab === 'prices') {
+      bodyNodes.push(...renderFoodPricesTab());
+    } else {
+      bodyNodes.push(...renderPlacesList());
+    }
+    replaceContent(container, bodyNodes);
   }
 
   render();
-  replaceContent(root, [header, container, createBottomNav('lokasi')]);
+  replaceContent(root, [
+    createAppShell({
+      activeTab: 'lokasi',
+      title: 'Lokasi & Harga Pangan',
+      subtitle: 'Direktori warung terverifikasi dan patokan harga bahan pangan Kabupaten Indramayu',
+      content: container,
+    }),
+  ]);
 }
 
 void initPage();

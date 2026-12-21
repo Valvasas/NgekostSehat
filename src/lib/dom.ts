@@ -1,3 +1,4 @@
+import './fonts';
 import { createElement, type IconNode } from 'lucide';
 
 /**

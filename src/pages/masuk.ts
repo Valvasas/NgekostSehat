@@ -1,15 +1,21 @@
 import '../styles/main.css';
-import { ArrowRight, Eye, EyeOff, Sparkles } from 'lucide';
+import { ArrowRight, Check, Copy, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide';
 import {
   isDemoFallbackMode,
+  signInAsDemoAdmin,
   signInAsDemoJudge,
   signInWithEmail,
   signUpWithEmail,
 } from '../api/auth';
+import {
+  LOCAL_ADMIN_EMAIL,
+  LOCAL_ADMIN_PASSWORD,
+  LOCAL_DEMO_EMAIL,
+  LOCAL_DEMO_PASSWORD,
+} from '../api/localStore';
 import { fetchMyProfile } from '../api/profile';
 import {
   createAppHeader,
-  createBadge,
   createButton,
   createInputField,
   createSiNasiIllustration,
@@ -18,12 +24,20 @@ import {
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { loadGuestDraft } from '../lib/guestDraft';
+import { triggerErrorShake } from '../lib/motion';
+import type { UserRole } from '../types/domain';
 
 const root = document.getElementById('app');
 let mode: 'login' | 'register' = 'login';
 let showPassword = false;
+let rememberMe = true;
 
-async function redirectAfterAuth(): Promise<void> {
+async function redirectAfterAuth(role: UserRole): Promise<void> {
+  if (role === 'admin') {
+    window.location.href = '/admin.html';
+    return;
+  }
+
   const draft = loadGuestDraft();
   if (draft) {
     window.location.href = '/profil-gizi.html?from=kalkulator';
@@ -38,23 +52,73 @@ async function redirectAfterAuth(): Promise<void> {
   }
 }
 
+function passwordStrengthLabel(pw: string): { label: string; width: string; color: string } {
+  if (!pw) return { label: '', width: '0%', color: 'bg-slate-200' };
+  let score = 0;
+  if (pw.length >= 6) score += 1;
+  if (pw.length >= 10) score += 1;
+  if (/[A-Z]/.test(pw) && /[0-9]/.test(pw)) score += 1;
+  if (/[^a-zA-Z0-9]/.test(pw)) score += 1;
+
+  if (score <= 1) return { label: 'Lemah', width: '28%', color: 'bg-red-500' };
+  if (score === 2) return { label: 'Cukup', width: '58%', color: 'bg-amber-500' };
+  return { label: 'Kuat', width: '100%', color: 'bg-emerald-600' };
+}
+
+function renderCredentialRow(label: string, email: string, password: string): HTMLElement {
+  return createEl('div', {
+    className:
+      'flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs',
+    children: [
+      createEl('div', {
+        className: 'min-w-0',
+        children: [
+          createEl('p', { className: 'font-bold text-slate-900', text: label }),
+          createEl('p', {
+            className: 'truncate font-mono text-[11px] text-slate-600',
+            text: `${email} / ${password}`,
+          }),
+        ],
+      }),
+      createEl('button', {
+        className:
+          'ui-tactile inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer',
+        attrs: { type: 'button', 'aria-label': `Isi otomatis ${label}`, title: `Isi ke form` },
+        children: [createLucideIcon(Copy, { size: 14 })],
+        on: {
+          click: () => {
+            mode = 'login';
+            renderPage();
+            const eInput = document.getElementById('auth-email') as HTMLInputElement | null;
+            const pInput = document.getElementById('auth-password') as HTMLInputElement | null;
+            if (eInput) eInput.value = email;
+            if (pInput) pInput.value = password;
+            showToast({ message: `Kredensial ${label} diisi ke form.` });
+          },
+        },
+      }),
+    ],
+  });
+}
+
 function renderPage(): void {
   if (!root) return;
 
-  const header = createAppHeader({
-    title: 'Akun NgekosSehat',
-    backHref: '/index.html',
+  const mobileHeader = createEl('div', {
+    className: 'lg:hidden',
+    children: [createAppHeader({ title: 'Akun NgekosSehat', backHref: '/index.html' })],
   });
 
   const tabBar = createEl('div', {
-    className: 'grid grid-cols-2 rounded-full border border-slate-200 bg-white p-1',
+    className: 'grid grid-cols-2 rounded-full border border-slate-200 bg-slate-100 p-1',
     attrs: { role: 'tablist', 'aria-label': 'Pilih Masuk atau Daftar' },
     children: [
       createEl('button', {
         className:
-          mode === 'login'
-            ? 'min-h-11 rounded-full bg-emerald-700 text-sm font-bold text-white'
-            : 'min-h-11 rounded-full text-sm font-semibold text-slate-600',
+          'ui-tactile min-h-11 rounded-full text-sm font-bold cursor-pointer ' +
+          (mode === 'login'
+            ? 'bg-emerald-700 text-white shadow-sm'
+            : 'text-slate-600 hover:text-slate-900'),
         attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'login') },
         text: 'Masuk',
         on: {
@@ -66,9 +130,10 @@ function renderPage(): void {
       }),
       createEl('button', {
         className:
-          mode === 'register'
-            ? 'min-h-11 rounded-full bg-emerald-700 text-sm font-bold text-white'
-            : 'min-h-11 rounded-full text-sm font-semibold text-slate-600',
+          'ui-tactile min-h-11 rounded-full text-sm font-bold cursor-pointer ' +
+          (mode === 'register'
+            ? 'bg-emerald-700 text-white shadow-sm'
+            : 'text-slate-600 hover:text-slate-900'),
         attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'register') },
         text: 'Daftar',
         on: {
@@ -87,7 +152,7 @@ function renderPage(): void {
           id: 'auth-name',
           name: 'displayName',
           label: 'Nama panggilan',
-          placeholder: 'Contoh: Raka',
+          placeholder: 'Contoh: Dinda',
           autocomplete: 'name',
         })
       : null;
@@ -97,10 +162,28 @@ function renderPage(): void {
     name: 'email',
     label: 'Email',
     type: 'email',
-    placeholder: 'raka@kampus.ac.id',
+    placeholder: 'raka@ngekossehat.id',
     autocomplete: 'email',
     required: true,
   });
+
+  const strengthText = createEl('span', { className: 'text-[11px] font-semibold text-slate-600' });
+  const strengthBar = createEl('div', {
+    className: 'h-full rounded-full transition-all duration-150',
+  });
+  const strengthMeter =
+    mode === 'register'
+      ? createEl('div', {
+          className: 'mt-1.5 space-y-1',
+          children: [
+            createEl('div', {
+              className: 'h-1.5 w-full overflow-hidden rounded-full bg-slate-200',
+              children: [strengthBar],
+            }),
+            strengthText,
+          ],
+        })
+      : null;
 
   const passwordField = createInputField({
     id: 'auth-password',
@@ -110,161 +193,272 @@ function renderPage(): void {
     placeholder: 'Minimal 6 karakter',
     autocomplete: mode === 'login' ? 'current-password' : 'new-password',
     required: true,
+    onInput: (val) => {
+      if (mode === 'register') {
+        const s = passwordStrengthLabel(val);
+        strengthBar.className = `h-full rounded-full transition-all duration-150 ${s.color}`;
+        strengthBar.style.width = s.width;
+        strengthText.textContent = s.label ? `Kekuatan sandi: ${s.label}` : '';
+      }
+    },
   });
 
   const togglePasswordBtn = createEl('button', {
-    className: 'mt-1 inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-emerald-700',
+    className:
+      'ui-tactile inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer',
     attrs: { type: 'button' },
     children: [
       createLucideIcon(showPassword ? EyeOff : Eye, { size: 15 }),
-      showPassword ? 'Sembunyikan sandi' : 'Lihat sandi',
+      showPassword ? 'Sembunyikan' : 'Lihat sandi',
     ],
     on: {
       click: () => {
-        const currentEmail = emailField.input.value;
-        const currentPass = passwordField.input.value;
+        const eVal = emailField.input.value;
+        const pVal = passwordField.input.value;
         showPassword = !showPassword;
         renderPage();
-        const nextEmail = document.getElementById('auth-email') as HTMLInputElement | null;
-        const nextPass = document.getElementById('auth-password') as HTMLInputElement | null;
-        if (nextEmail) nextEmail.value = currentEmail;
-        if (nextPass) nextPass.value = currentPass;
+        const ne = document.getElementById('auth-email') as HTMLInputElement | null;
+        const np = document.getElementById('auth-password') as HTMLInputElement | null;
+        if (ne) ne.value = eVal;
+        if (np) np.value = pVal;
       },
     },
   });
 
-  const submitStatusEl = createEl('p', {
-    className: 'hidden rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700',
+  const rememberCheckbox = createEl('input', {
+    id: 'auth-remember',
+    className: 'h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600',
+    attrs: { type: 'checkbox', checked: rememberMe ? true : undefined },
+    on: {
+      change: () => {
+        rememberMe = rememberCheckbox.checked;
+      },
+    },
+  });
+
+  const errorBanner = createEl('p', {
+    className:
+      'hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700',
     attrs: { role: 'alert' },
   });
 
   const submitBtn = createButton({
-    label: mode === 'login' ? 'Masuk ke Akun' : 'Daftar Gratis',
+    label: mode === 'login' ? 'Masuk ke akun' : 'Buat akun gratis',
     variant: 'primary',
     type: 'submit',
     fullWidth: true,
   });
 
-  const formEl = createEl('form', {
+  const formCard = createEl('form', {
     className: 'mt-5 space-y-4',
     on: {
       submit: async (e) => {
         e.preventDefault();
         emailField.setError(null);
         passwordField.setError(null);
-        submitStatusEl.className = 'hidden';
+        errorBanner.className = 'hidden';
 
         const email = emailField.input.value.trim();
         const password = passwordField.input.value;
         if (!email || !email.includes('@')) {
           emailField.setError('Masukkan alamat email yang valid.');
+          triggerErrorShake(formCard);
           return;
         }
         if (password.length < 6) {
           passwordField.setError('Kata sandi minimal 6 karakter.');
+          triggerErrorShake(formCard);
           return;
         }
 
-        submitBtn.disabled = true;
+        submitBtn.setLoading(
+          true,
+          mode === 'login' ? 'Memeriksa kredensial...' : 'Mendaftarkan akun...',
+        );
         const result =
           mode === 'login'
-            ? await signInWithEmail(email, password)
+            ? await signInWithEmail(email, password, rememberMe)
             : await signUpWithEmail(email, password, nameField?.input.value);
-        submitBtn.disabled = false;
+        submitBtn.setLoading(false);
 
         if (result.error || !result.data) {
-          submitStatusEl.textContent = result.error ?? COPY.errors.unknown;
-          submitStatusEl.className =
-            'rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700';
+          errorBanner.textContent = result.error ?? COPY.errors.unknown;
+          errorBanner.className =
+            'rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700';
+          triggerErrorShake(formCard);
           return;
         }
 
-        showToast({ message: 'Berhasil masuk! Membuka halamanmu...' });
-        await redirectAfterAuth();
+        showToast({ message: `Selamat datang, ${result.data.displayName || result.data.email}!` });
+        await redirectAfterAuth(result.data.role);
       },
     },
     children: [
       nameField?.wrapper ?? null,
       emailField.wrapper,
-      createEl('div', { children: [passwordField.wrapper, togglePasswordBtn] }),
-      submitStatusEl,
+      createEl('div', {
+        children: [
+          passwordField.wrapper,
+          strengthMeter,
+          createEl('div', {
+            className: 'mt-1.5 flex items-center justify-between',
+            children: [
+              createEl('label', {
+                className:
+                  'inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer',
+                attrs: { for: 'auth-remember' },
+                children: [rememberCheckbox, 'Ingat sesi saya'],
+              }),
+              togglePasswordBtn,
+            ],
+          }),
+        ],
+      }),
+      errorBanner,
       submitBtn,
     ],
   });
 
-  const judgeDemoBox = createEl('section', {
-    className: 'sketch-card-amber mt-6 rounded-2xl bg-amber-50 p-4',
+  const judgePanel = createEl('section', {
+    className: 'sketch-card-amber mt-6 space-y-3 rounded-2xl bg-amber-50 p-4',
     children: [
       createEl('div', {
-        className: 'flex items-center justify-between gap-2',
+        className: 'flex items-center gap-2 text-xs font-bold text-amber-900',
+        children: [createLucideIcon(Lock, { size: 15 }), COPY.auth.judgeBoxTitle],
+      }),
+      createEl('p', {
+        className: 'text-xs leading-relaxed text-slate-700',
+        text: COPY.auth.judgeBoxDesc,
+      }),
+      createEl('div', {
+        className: 'space-y-2',
+        children: [
+          renderCredentialRow('Akun Mahasiswa (Raka)', LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD),
+          renderCredentialRow('Akun Admin Verifikator', LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD),
+        ],
+      }),
+      createEl('div', {
+        className: 'grid gap-2 sm:grid-cols-2',
+        children: [
+          createButton({
+            label: 'Demo Mahasiswa',
+            variant: 'accent',
+            icon: Sparkles,
+            fullWidth: true,
+            onClick: async () => {
+              const res = await signInAsDemoJudge();
+              if (res.data) window.location.href = '/beranda.html';
+            },
+          }),
+          createButton({
+            label: 'Demo Admin',
+            variant: 'secondary',
+            icon: ShieldCheck,
+            fullWidth: true,
+            onClick: async () => {
+              const res = await signInAsDemoAdmin();
+              if (res.data) window.location.href = '/admin.html';
+            },
+          }),
+        ],
+      }),
+    ],
+  });
+
+  // Panel kiri kontekstual di layar desktop
+  const desktopBrandPanel = createEl('aside', {
+    className:
+      'hidden lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:bg-slate-900 lg:p-10 lg:text-white',
+    children: [
+      createEl('a', {
+        className: 'inline-flex items-center gap-2.5',
+        attrs: { href: '/index.html' },
+        children: [
+          createSiNasiIllustration(40),
+          createEl('span', {
+            className: 'text-xl font-extrabold tracking-tight',
+            text: COPY.brand.name,
+          }),
+        ],
+      }),
+      createEl('div', {
         children: [
           createEl('p', {
-            className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-amber-800',
-            text: COPY.auth.judgeBoxBadge,
+            className: 'font-hand text-3xl text-amber-400',
+            text: '“Kenyang itu direncanakan.”',
           }),
-          createBadge(isDemoFallbackMode() ? 'Siap Offline' : 'Supabase Auth', 'amber'),
+          createEl('h2', {
+            className: 'mt-2 text-3xl font-extrabold leading-tight tracking-tight',
+            text: 'Satu akun untuk gizi, budget harian, dan patokan harga pasar Indramayu.',
+          }),
+          createEl('ul', {
+            className: 'mt-6 space-y-3 text-sm text-slate-300',
+            children: [
+              'Validasi login & registrasi akun nyata dengan manajemen peran user/admin',
+              'Sinkronisasi otomatis ke Supabase Postgres + RLS saat .env aktif',
+              '18 komoditas patokan harga pasar wilayah Kab. Indramayu siap diverifikasi',
+            ].map((item) =>
+              createEl('li', {
+                className: 'flex items-start gap-2.5',
+                children: [
+                  createLucideIcon(Check, { size: 17, className: 'mt-0.5 text-emerald-400' }),
+                  item,
+                ],
+              }),
+            ),
+          }),
         ],
       }),
       createEl('p', {
-        className: 'mt-2 text-xs leading-relaxed text-slate-700',
-        text: COPY.auth.judgeBoxDesc,
-      }),
-      createButton({
-        label: COPY.auth.judgeBoxCta,
-        variant: 'accent',
-        icon: ArrowRight,
-        iconPosition: 'right',
-        fullWidth: true,
-        className: 'mt-3',
-        onClick: async () => {
-          const res = await signInAsDemoJudge();
-          if (res.data) {
-            window.location.href = '/beranda.html';
-          } else {
-            showToast({ message: res.error ?? COPY.errors.unknown });
-          }
-        },
+        className: 'text-xs text-slate-400',
+        text: isDemoFallbackMode()
+          ? 'Mode autentikasi lokal aktif — akun baru tersimpan di perangkat ini.'
+          : 'Terhubung ke Supabase Auth.',
       }),
     ],
   });
 
-  const mainContainer = createEl('div', {
-    className: 'mx-auto max-w-md px-4 py-6',
+  const authColumn = createEl('div', {
+    className:
+      'mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 lg:max-w-none',
     children: [
       tabBar,
       createEl('div', {
-        className: 'mt-5 flex items-center justify-between gap-3',
+        className: 'mt-5',
         children: [
-          createEl('div', {
-            children: [
-              createEl('h2', {
-                className: 'text-2xl font-extrabold text-slate-900',
-                text: mode === 'login' ? COPY.auth.title : 'Buat akun NgekosSehat',
-              }),
-              createEl('p', {
-                className: 'mt-1 text-xs leading-relaxed text-slate-600',
-                text: COPY.auth.subtitle,
-              }),
-            ],
+          createEl('h1', {
+            className: 'text-2xl font-extrabold tracking-tight text-slate-900',
+            text: mode === 'login' ? COPY.auth.title : 'Buat akun baru',
           }),
-          createSiNasiIllustration(64),
+          createEl('p', {
+            className: 'mt-1 text-xs leading-relaxed text-slate-600',
+            text: COPY.auth.subtitle,
+          }),
         ],
       }),
-      formEl,
+      formCard,
+      judgePanel,
       createEl('div', {
-        className: 'mt-4 flex items-center gap-2 text-[11px] font-medium text-slate-500',
+        className: 'mt-4 text-center',
         children: [
-          createLucideIcon(Sparkles, { size: 14, className: 'text-emerald-600' }),
-          isDemoFallbackMode()
-            ? 'Mode Demo Lokal aktif: data tersimpan aman di browser untuk pengujian cepat.'
-            : 'Terhubung ke autentikasi Supabase.',
+          createEl('a', {
+            className:
+              'inline-flex min-h-11 items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700',
+            attrs: { href: '/index.html' },
+            children: ['Kembali ke beranda utama', createLucideIcon(ArrowRight, { size: 14 })],
+          }),
         ],
       }),
-      judgeDemoBox,
     ],
   });
 
-  replaceContent(root, [header, mainContainer]);
+  const pageWrap = createEl('div', {
+    className:
+      'mx-auto grid max-w-5xl gap-8 px-4 py-8 lg:min-h-screen lg:grid-cols-2 lg:items-center lg:px-6',
+    children: [desktopBrandPanel, authColumn],
+  });
+
+  replaceContent(root, [mobileHeader, pageWrap]);
 }
 
 renderPage();

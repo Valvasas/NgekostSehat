@@ -8,6 +8,7 @@ import type { MenuIngredient, MenuItem } from '../src/types/domain';
 
 const USER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+const ADMIN_USER = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
 const INDRAMAYU_ID = '11111111-1111-4111-8111-111111111101';
 const SAMPLE_MENU_ID = '22222222-2222-4222-8222-222222220102';
 
@@ -77,23 +78,38 @@ describe('Supabase Migrations, Seed Sample & Row Level Security (Postgres PGlite
 
       insert into auth.users (id, email) values
         ('${USER_A}', 'usera@ngekossehat.test'),
-        ('${USER_B}', 'userb@ngekossehat.test');
+        ('${USER_B}', 'userb@ngekossehat.test'),
+        ('${ADMIN_USER}', 'admin@ngekossehat.test');
     `);
 
     await db.exec(readSql('supabase/migrations/20260101000001_init_schema.sql'));
     await db.exec(readSql('supabase/migrations/20260101000002_rls_policies.sql'));
+    await db.exec(readSql('supabase/migrations/20260101000003_food_prices_and_admin.sql'));
     await db.exec(readSql('supabase/seed.sql'));
+
+    // Seed profil admin langsung melalui superuser koneksi test
+    await db.exec(`
+      insert into public.profiles
+        (id, display_name, role, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id)
+      values
+        ('${ADMIN_USER}', 'Admin Verifikator', 'admin', 'pria', 22, 170, 65, 'ringan', 'jaga', 900000, '${INDRAMAYU_ID}');
+    `);
   });
 
   afterAll(async () => {
     await db.close();
   });
 
-  it('memuat 33 menu contoh Indramayu (semua verified=false, source=sample) dan cocok dengan buildDailyPlan', async () => {
+  it('memuat 33 menu Indramayu (sebagian terkalibrasi pasar Indramayu, sisanya sample) dan 18 bahan pangan pokok', async () => {
     const cityRes = await db.query<{ id: string; name: string; price_index: string }>(
       `select id, name, price_index from public.cities order by name;`,
     );
     expect(cityRes.rows.map((c) => c.name)).toEqual(['Bandung', 'Indramayu', 'Jakarta']);
+
+    const foodPriceRes = await db.query(`select id from public.food_prices where city_id = $1;`, [
+      INDRAMAYU_ID,
+    ]);
+    expect(foodPriceRes.rows.length).toBeGreaterThanOrEqual(18);
 
     const menuRes = await db.query<{
       id: string;
@@ -114,9 +130,11 @@ describe('Supabase Migrations, Seed Sample & Row Level Security (Postgres PGlite
     }>(`select * from public.menus where city_id = $1;`, [INDRAMAYU_ID]);
 
     expect(menuRes.rows.length).toBeGreaterThanOrEqual(30);
-    expect(menuRes.rows.every((row) => row.verified === false && row.source === 'sample')).toBe(
-      true,
-    );
+    const verifiedRows = menuRes.rows.filter((r) => r.verified);
+    const sampleRows = menuRes.rows.filter((r) => !r.verified);
+    expect(verifiedRows.length).toBeGreaterThanOrEqual(10);
+    expect(verifiedRows.every((r) => r.source === 'patokan_pasar_indramayu_2026')).toBe(true);
+    expect(sampleRows.every((r) => r.source === 'sample')).toBe(true);
 
     const mappedMenus: MenuItem[] = menuRes.rows.map((row) => ({
       id: row.id,
@@ -323,6 +341,62 @@ describe('Supabase Migrations, Seed Sample & Row Level Security (Postgres PGlite
         [USER_A, SAMPLE_MENU_ID],
       );
       expect(checkPriceErr.code).toBe('23514');
+    });
+  });
+
+  it('mencegah eskalasi role oleh user biasa dan memberi izin moderasi penuh kepada admin', async () => {
+    // 1. User biasa mencoba menaikkan role menjadi admin -> ditolak trigger
+    await db.transaction(async (tx) => {
+      await setSession(tx, 'authenticated', USER_A);
+
+      const escalateErr = await expectSqlFailure(
+        tx,
+        'sp_escalate_role',
+        `update public.profiles set role = 'admin' where id = $1;`,
+        [USER_A],
+      );
+      expect(escalateErr.message.toLowerCase()).toContain('role');
+
+      // User biasa juga tidak boleh mengubah tabel harga pangan
+      const writeFoodErr = await expectSqlFailure(
+        tx,
+        'sp_user_food_price',
+        `insert into public.food_prices
+          (city_id, commodity, category, unit, price_idr, portion_amount, portion_price_idr, market_source)
+         values ($1, 'Komoditas Liar', 'pokok', 'kg', 1000, '100 g', 100, 'Palsu');`,
+        [INDRAMAYU_ID],
+      );
+      expect(writeFoodErr.code).toBe('42501');
+    });
+
+    // 2. Admin dapat membaca warung pending, menyetujui, dan memperbarui harga pangan
+    await db.transaction(async (tx) => {
+      await setSession(tx, 'authenticated', ADMIN_USER);
+
+      const pendingRes = await tx.query<{ id: string }>(
+        `select id from public.places where status = 'pending' limit 1;`,
+      );
+      expect(pendingRes.rows.length).toBeGreaterThanOrEqual(1);
+      const pendingId = pendingRes.rows[0]?.id;
+      if (pendingId) {
+        const updated = await tx.query<{ status: string }>(
+          `update public.places set status = 'approved' where id = $1 returning status;`,
+          [pendingId],
+        );
+        expect(updated.rows[0]?.status).toBe('approved');
+      }
+
+      const fpRes = await tx.query<{ id: string; price_idr: number }>(
+        `select id, price_idr from public.food_prices order by commodity limit 1;`,
+      );
+      const fpId = fpRes.rows[0]?.id;
+      if (fpId) {
+        const updFp = await tx.query<{ price_idr: number }>(
+          `update public.food_prices set price_idr = 14200 where id = $1 returning price_idr;`,
+          [fpId],
+        );
+        expect(updFp.rows[0]?.price_idr).toBe(14200);
+      }
     });
   });
 });

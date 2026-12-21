@@ -1,7 +1,6 @@
 /**
  * Tipe skema database Supabase untuk NgekosSehat.
- * Diselaraskan dengan migration SQL di `supabase/migrations/20260101000001_init_schema.sql`.
- * Catatan: jika Supabase lokal aktif, tipe ini dapat diperbarui ulang dengan `npm run db:types`.
+ * Diselaraskan dengan seluruh migration SQL (001, 002, dan 003 food_prices + role admin).
  */
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -29,6 +28,56 @@ export type Database = {
           price_index?: number;
         };
         Relationships: [];
+      };
+      food_prices: {
+        Row: {
+          id: string;
+          city_id: string;
+          commodity: string;
+          category: 'pokok' | 'protein' | 'sayur' | 'bumbu';
+          unit: string;
+          price_idr: number;
+          portion_amount: string;
+          portion_price_idr: number;
+          market_source: string;
+          reference_note: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          city_id: string;
+          commodity: string;
+          category: 'pokok' | 'protein' | 'sayur' | 'bumbu';
+          unit: string;
+          price_idr: number;
+          portion_amount: string;
+          portion_price_idr: number;
+          market_source: string;
+          reference_note?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          city_id?: string;
+          commodity?: string;
+          category?: 'pokok' | 'protein' | 'sayur' | 'bumbu';
+          unit?: string;
+          price_idr?: number;
+          portion_amount?: string;
+          portion_price_idr?: number;
+          market_source?: string;
+          reference_note?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'food_prices_city_id_fkey';
+            columns: ['city_id'];
+            isOneToOne: false;
+            referencedRelation: 'cities';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       menus: {
         Row: {
@@ -184,6 +233,7 @@ export type Database = {
         Row: {
           id: string;
           display_name: string;
+          role: 'user' | 'admin';
           sex: 'pria' | 'wanita';
           age: number;
           height_cm: number;
@@ -197,6 +247,7 @@ export type Database = {
         Insert: {
           id: string;
           display_name: string;
+          role?: 'user' | 'admin';
           sex: 'pria' | 'wanita';
           age: number;
           height_cm: number;
@@ -210,6 +261,7 @@ export type Database = {
         Update: {
           id?: string;
           display_name?: string;
+          role?: 'user' | 'admin';
           sex?: 'pria' | 'wanita';
           age?: number;
           height_cm?: number;

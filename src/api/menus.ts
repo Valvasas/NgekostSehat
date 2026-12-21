@@ -1,7 +1,7 @@
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, City, MenuIngredient, MenuItem } from '../types/domain';
-import { SAMPLE_CITIES, SAMPLE_MENUS } from './localStore';
+import { getLocalMenus, SAMPLE_CITIES } from './localStore';
 
 const CACHE_KEY_CITIES = 'ngekossehat:cache:cities:v1';
 const CACHE_KEY_MENUS_PREFIX = 'ngekossehat:cache:menus:v1:';
@@ -131,7 +131,7 @@ export async function fetchMenusByCity(cityId: string): Promise<ApiResult<MenuIt
   const client = getSupabaseClient();
 
   if (!client) {
-    return { data: SAMPLE_MENUS, error: null, fromCache: false };
+    return { data: getLocalMenus(), error: null, fromCache: false };
   }
 
   try {

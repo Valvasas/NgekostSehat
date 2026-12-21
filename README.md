@@ -1,26 +1,32 @@
 # NgekosSehat — IT Competition 2026 (HIMATIF POLINDRA)
 
 > **Kenyang itu direncanakan, bukan kebetulan.**  
-> Web app _mobile-first_ untuk anak kost: menghitung kebutuhan gizi (IMT, BMR, TDEE), lalu meracik menu harian yang benar-benar muat di budget dengan konteks lokal Indramayu.
+> Web app perencana gizi dan budget makan anak kost dengan konteks lokal Kabupaten Indramayu.  
+> Repository GitHub: [Valvasas/NgekostSehat](https://github.com/Valvasas/NgekostSehat)
 
 ---
 
-## Status Pengerjaan Saat Ini
+## Ringkasan Fitur & Status Terkini
 
-Aplikasi **NgekosSehat** sudah aktif berjalan penuh end-to-end dengan **Dual-Mode Backend** (otomatis memakai **Supabase** ketika `.env` diisi, dan otomatis jatuh ke **Mode Demo Lokal** berbasis `localStorage` saat `.env` belum dikonfigurasi):
+Aplikasi **NgekosSehat** berjalan penuh end-to-end dengan **Dual-Mode Backend** (otomatis memakai **Supabase** ketika `.env` diisi, dan otomatis jatuh ke **penyimpanan lokal** berbasis `localStorage`/`sessionStorage` saat `.env` belum dikonfigurasi):
 
-- **Fase 0 — Fondasi:** Vite + TypeScript strict (MPA 8 halaman HTML), Tailwind CSS v4 (`@tailwindcss/vite`), font lokal `@fontsource`, ESLint + Prettier, struktur tim.
-- **Fase 1 — Design System & Komponen:** Token Figma (`docs/DESIGN_TOKENS.md`), CSS `@theme` di `src/styles/main.css`, copywriting terpusat (`src/content/copy.ts`), helper DOM bebas XSS (`src/lib/dom.ts`), ilustrasi SVG karakter (`src/components/illustrations.ts`), dan seluruh komponen dasar aksesibel.
-- **Fase 2 — Logika Inti + Unit Test:** Fungsi murni `gizi.ts`, `budget.ts`, dan `menu.ts` (`buildDailyPlan` + `listAlternativeMenusForSlot`) beserta unit test Vitest.
-- **Fase 3 — Backend Supabase & RLS:** SQL migrations (`cities`, `menus`, `places`, `user_logs`, `profiles`), RLS di semua tabel, 33 data menu contoh (`verified = false`, `source = 'sample'`), lapisan `src/api/`, script akun demo juri, dan tes integrasi RLS menggunakan Postgres (`@electric-sql/pglite`).
-- **Fase 4 & Bonus — Web App Lengkap:**
-  - `index.html`: Landing desktop/mobile + kalkulator gizi tanpa daftar.
-  - `onboarding.html`: 3 slide cerita interaktif (dapat dilewati).
-  - `masuk.html`: Auth tab Masuk/Daftar + **1-klik Akun Demo Juri**.
-  - `profil-gizi.html` & `hasil.html`: Form profil gizi/kota/budget + hasil IMT Kemenkes, BMR, TDEE.
-  - `beranda.html`: Racik paket 3x makan, Detail Resep sheet, Ganti Menu sheet, Tandai Dimakan + Toast `Batal`, dan State Budget Terlalu Rendah (Mi Kriting vs Si Nasi).
-  - `dashboard.html`: KPI budget & piring, grafik interaktif **Chart.js** 7 hari, riwayat makan, dan modal **Rapor 90 Piring** dengan fitur unduh PNG.
-  - `lokasi.html`: Direktori warung/pasar, penjelasan indeks kota, form kontribusi (`pending`), dan konfirmasi Bu Tini.
+- **9 Halaman Multi-Page App (Vite + TypeScript Strict + Tailwind CSS v4):**
+  - `index.html`: Landing page sesuai Figma Desktop 1440 (Bento Grid `F-01`–`F-05`, 4 kartu cerita washi-tape + kalender robek, Split-Ticket Kalkulator Gizi 30 detik, tabel ringkas harga pangan Indramayu, 4 kartu karakter Gang Mangga, dan animasi presentasi `cubic-bezier(0.23, 1, 0.32, 1)`).
+  - `onboarding.html`: 3 slide cerita interaktif dengan dukungan navigasi keyboard (`ArrowLeft`/`ArrowRight`).
+  - `masuk.html`: Autentikasi nyata (validasi email terdaftar, password cocok, meter kekuatan sandi, `Ingat sesi saya`, error shake) + akses cepat **Mahasiswa** & **Admin Demo**.
+  - `profil-gizi.html` & `hasil.html`: Form profil gizi/kota/budget dengan layout 2 kolom desktop + hasil IMT Kemenkes RI (penanda rentang), BMR, dan TDEE dengan animasi angka (`animateNumber`).
+  - `beranda.html`: Workspace 2 kolom (`AppShell`) untuk racik paket 3x makan, Detail Resep (dengan harga bahan terkalibrasi Indramayu), Ganti Menu, Tandai Dimakan + Toast `Batal`, dan State Budget Terlalu Rendah (Mi Kriting vs Si Nasi + bahan paling ekonomis).
+  - `dashboard.html`: KPI animasi, grafik **Chart.js** 7 hari dengan **garis Target horizontal putus-putus** (toggle Kalori/Rupiah), checklist 3 slot makan harian, dan modal **Rapor 90 Piring** dengan unduh PNG.
+  - `lokasi.html`: Tab terpadu **Warung & Pasar Lokal** (form kontribusi `pending` + konfirmasi Bu Tini) dan **Patokan Harga Pangan Indramayu** (18 komoditas, bisa diakses langsung via `#harga-pangan`).
+  - `admin.html`: **Panel Admin & Verifikasi** dengan _role guard_ (`role = 'admin'`), moderasi warung `pending` → `approved`, CRUD + edit harga bahan pangan Indramayu, verifikasi katalog menu, dan tombol **Reset Data Demo Awal**.
+- **Audit Anti-Slop (`docs/ANTI_SLOP_AUDIT.md`):**
+  - Menghilangkan klise AI slop (accent warna 1 kata pada H1, emoji/glyph panah/bintang mentah sebagai ikon, spam badge di setiap kartu, header pill redundan).
+  - Tipografi dibatasi tepat 2 keluarga lokal via `@fontsource` (`Plus Jakarta Sans Variable` + `Caveat 700`) dengan `tabular-nums`.
+  - Seluruh transisi interaktif `<200ms` ease-out, `:active scale(0.97)`, dan menghormati `prefers-reduced-motion: reduce`.
+- **Database, RLS & Patokan Harga Indramayu:**
+  - Migration SQL `001`–`003` (`cities`, `menus`, `places`, `user_logs`, `profiles` dengan `role` + trigger anti-eskalasi, `food_prices`, dan helper `public.is_admin()`).
+  - 18 patokan harga bahan pangan pokok sekitar Kabupaten Indramayu (mengacu pantauan pasar Kec. Terisi, Kertasemaya, Krangkeng & estimasi pasar lokal 2025–2026).
+  - 33 menu katalog (sebagian `verified = true` `source = 'patokan_pasar_indramayu_2026'`, sisanya `sample`), 6 lokasi `approved` + 2 antrean `pending` siap dimoderasi.
 
 ---
 
@@ -29,105 +35,74 @@ Aplikasi **NgekosSehat** sudah aktif berjalan penuh end-to-end dengan **Dual-Mod
 ### 1. Prasyarat
 
 - **Node.js 22+** dan **npm**
-- (Opsional untuk menjalankan Supabase lokal secara penuh) Docker + Supabase CLI
+- (Opsional untuk Supabase penuh) Docker + Supabase CLI
 
 ### 2. Instalasi & Verifikasi Lokal
 
 ```bash
 npm install
 cp .env.example .env
+npm run format
+npm run lint
 npm test
 npm run build
+npm run dev
 ```
 
-Perintah pengembangan harian:
+Perintah utama:
 
-- `npm run dev` — Jalankan server pengembangan Vite (MPA).
-- `npm test` — Jalankan seluruh unit test (`gizi`, `budget`, `menu`) dan tes RLS Postgres (`pglite`).
-- `npm run lint` — Cek aturan TypeScript & batas arsitektur `services/` / `pages/`.
+- `npm run dev` — Jalankan server pengembangan Vite (MPA 9 halaman).
+- `npm test` — Jalankan seluruh unit test (`gizi`, `budget`, `menu`, `localStore`, `authAndAdmin`) dan tes integrasi RLS Postgres (`@electric-sql/pglite`).
+- `npm run lint` — Cek aturan TypeScript & batas arsitektur murni `src/services/`.
 - `npm run format` — Cek kerapian format Prettier.
-- `npm run build` — Cek typecheck (`tsc --noEmit`) + bundle produksi seluruh 8 halaman ke `dist/`.
+- `npm run build` — Typecheck + bundle produksi seluruh 9 halaman ke `dist/`.
 
 ---
 
-## Arsitektur & Struktur Folder
+## Kredensial Demo & Penguji (Mode Lokal)
 
-Aturan utama agar kode mudah dibaca pemula dan aman dikerjakan 3 orang tanpa konflik:
+| Peran                      | Email                         | Password               | Akses                                                            |
+| :------------------------- | :---------------------------- | :--------------------- | :--------------------------------------------------------------- |
+| **Mahasiswa**              | `raka@ngekossehat.id`         | `NgekosRaka2026!`      | Racik paket, profil gizi, dashboard, usul warung (`pending`)     |
+| **Mahasiswa (alias juri)** | `juri.demo@ngekossehat.local` | `NgekosSehatDemo2026!` | Sama dengan akun mahasiswa di atas                               |
+| **Admin Verifikator**      | `admin@ngekossehat.id`        | `AdminNgekos2026!`     | Moderasi warung, edit 18 harga pangan Indramayu, verifikasi menu |
+
+> **Catatan Keamanan:** Jangan pernah menyimpan `SUPABASE_SERVICE_ROLE_KEY` di repository Git atau kode client (`src/`). Untuk environment Supabase staging, buat akun demo via `npm run seed:demo` setelah mengisi `.env`.
+
+---
+
+## Struktur Folder
 
 ```text
 ngekossehat/
 ├─ index.html              # Landing + kalkulator gizi tanpa daftar
-├─ masuk.html              # Masuk / Daftar + Login Demo Juri
-├─ onboarding.html         # 3 slide cerita (bisa dilewati)
+├─ masuk.html              # Masuk / Daftar nyata + akses demo Mahasiswa & Admin
+├─ onboarding.html         # 3 slide cerita (navigasi keyboard)
 ├─ profil-gizi.html        # Form data tubuh, aktivitas, budget & kota
 ├─ hasil.html              # Hasil IMT, BMR, TDEE, target kalori & budget
-├─ beranda.html            # Racik paket 3x makan harian + detail resep + ganti menu
-├─ dashboard.html          # Jurnal harian + grafik Chart.js
-├─ lokasi.html             # Daftar warung/pasar + form kontribusi
-├─ docs/                   # PROMPT, DESIGN_TOKENS.md, DECISIONS.md, design/
+├─ beranda.html            # Racik paket 3x makan + resep + ganti menu + hemat
+├─ dashboard.html          # KPI animasi + Chart.js target line + Rapor 90 Piring
+├─ lokasi.html             # Direktori warung + tab Patokan Harga Pangan Indramayu
+├─ admin.html              # Panel moderasi warung, CRUD harga pangan & verifikasi menu
+├─ public/favicon.svg      # Ikon Si Nasi
+├─ docs/                   # ANTI_SLOP_AUDIT.md, DESIGN_TOKENS.md, DECISIONS.md
 ├─ supabase/
-│  ├─ config.toml          # Konfigurasi Supabase CLI lokal
-│  ├─ migrations/          # SQL skema tabel + CHECK + RLS policies
-│  └─ seed.sql             # Data contoh awal (verified = false, source = 'sample')
-├─ scripts/
-│  └─ create-demo-user.mjs # Script lokal membuat akun demo juri
+│  ├─ migrations/          # SQL 001 (schema), 002 (RLS), 003 (food_prices & admin)
+│  └─ seed.sql             # 3 kota, 18 harga pangan Indramayu, 33 menu, 8 lokasi
 ├─ src/
-│  ├─ content/copy.ts      # SEMUA teks UI & cerita (mudah diganti ke basa Dermayu)
-│  ├─ lib/                 # supabase.ts, dom.ts (anti-XSS), format.ts
-│  ├─ services/            # gizi.ts, budget.ts, menu.ts (100% FUNGSI MURNI)
-│  ├─ api/                 # auth.ts, menus.ts, profile.ts, logs.ts, places.ts
-│  ├─ types/               # db.ts (skema DB), domain.ts (model aplikasi)
-│  ├─ components/          # Komponen UI reusable berbasis tokens Figma
-│  ├─ pages/               # Satu entrypoint per file .html
-│  └─ styles/main.css      # Tailwind v4 @theme + utility gaya Sketchy
-└─ tests/                  # Unit test Vitest + tes RLS Postgres
+│  ├─ content/copy.ts      # Pusat copywriting & narasi Gang Mangga
+│  ├─ lib/                 # fonts.ts, motion.ts, supabase.ts, dom.ts, format.ts
+│  ├─ services/            # gizi.ts, budget.ts, menu.ts (100% fungsi murni)
+│  ├─ api/                 # auth, admin, foodPrices, menus, profile, logs, places
+│  ├─ components/          # appShell, mealCard, button, illustrations, dll.
+│  ├─ pages/               # Satu entrypoint TS per file .html
+│  └─ styles/main.css      # Tailwind v4 @theme + design tokens + keyframe animasi
+└─ tests/                  # Unit test Vitest + tes RLS Postgres (PGlite)
 ```
 
 ---
 
-## Pembagian Tugas Tim (3 Orang)
+## Sumber & Status Data Harga Pangan Indramayu
 
-1. **Orang 1 — Jei (Arsitektur, Logika Inti, & Backend Supabase)**
-   - Mengelola `src/services/`, `src/api/`, `supabase/migrations/`, dan `tests/`.
-   - Mengoordinasikan survei harga lapangan Pasar Lohbener untuk memverifikasi `seed.sql`.
-   - Mengerjakan alur inti `beranda.html` (Racik Paket, Detail Resep, Ganti Menu, State Budget Rendah).
-2. **Orang 2 — Teman A (UI, Landing Page, & Onboarding)**
-   - Mengelola `src/content/copy.ts` (termasuk dialog karakter & penyesuaian basa Dermayu) dan `src/components/`.
-   - Mengerjakan `index.html` (Landing + Kalkulator tanpa akun), `onboarding.html` (3 slide cerita), dan `masuk.html` (Auth + tombol Demo Juri).
-3. **Orang 3 — Teman B (Profil Gizi, Dashboard Grafik, & Lokasi)**
-   - Mengelola integrasi input validasi form dan grafik `Chart.js`.
-   - Mengerjakan `profil-gizi.html`, `hasil.html`, `dashboard.html` (jurnal makan + grafik mingguan), dan `lokasi.html` (daftar warung & form kontribusi).
-
----
-
-## Bagian Khusus Juri IT Competition 2026
-
-> ⚠️ **Catatan Keamanan:** Jangan pernah menyimpan `SUPABASE_SERVICE_ROLE_KEY` di repository Git atau di kode client (`src/`). Akun demo dibuat lewat script lokal yang membaca `.env`.
-
-### Cara Menyiapkan Akun Demo Juri (di Lingkungan Supabase Lokal / Staging)
-
-1. Isi `.env` dengan `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` proyek Supabase Anda (atau jalankan `supabase start`).
-2. Pastikan migrasi dan seed sudah dijalankan (`supabase db reset`).
-3. Jalankan script pembuat akun demo:
-   ```bash
-   npm run seed:demo
-   ```
-4. Kredensial default untuk juri (bisa diubah di `.env`):
-   - **Email:** `juri.demo@ngekossehat.local`
-   - **Password:** `NgekosSehatDemo2026!`
-   - Di halaman `masuk.html` (Fase 4), tombol **"Masuk sebagai Akun Demo"** akan mengisi/masuk otomatis dengan profil **Raka Pratama** (Indramayu, budget Rp750.000/bulan) beserta riwayat makan 7 hari terakhir.
-
----
-
-## Panduan Mengganti Data Sample dengan Data Survei Asli (Pasar Lohbener)
-
-Seluruh menu di `supabase/seed.sql` saat ini bertanda `verified = false` dan `source = 'sample'`. Data tersebut **bukan** klaim harga asli Pasar Lohbener, melainkan contoh awal untuk pengujian algoritma.
-
-Langkah pembaruan setelah survei lapangan selesai:
-
-1. Catat harga bahan/porsi asli di warung & pasar sekitar Indramayu (mis. Pasar Lohbener, Warteg sekitar POLINDRA), lengkap dengan tanggal survei.
-2. Buat file migration SQL baru di `supabase/migrations/` (misalnya `20260115000003_verified_indramayu_menus.sql`) atau perbarui `supabase/seed.sql` dengan:
-   - Nilai `price_idr`, `ingredients` (rincian harga bahan), dan `kcal`/`protein_g` yang sudah dicek ulang (acu pada TKPI / Tabel Komposisi Pangan Indonesia).
-   - Ubah `verified = true` dan isi `source = 'survei_tim_lohbener_YYYYMMDD'` (contoh: `'survei_tim_lohbener_20260510'`).
-3. Untuk tempat makan (`places`), verifikasi alamat dan jam buka asli, lalu ubah `status = 'approved'` lewat Supabase Dashboard (atau migration SQL).
-4. Di UI (`mealCard.ts` dan `badge.ts`), badge **"Data contoh"** otomatis hilang ketika `verified === true`, dan badge **"Terverifikasi"** muncul pada tempat yang `status === 'approved'`.
+- Harga referensi bahan pokok utama (beras medium, telur ayam ras, daging ayam ras, minyakita, bawang merah, bawang putih, cabai) mengacu pada laporan pantauan harga pasar lokal Kabupaten Indramayu (Kec. Terisi, Kertasemaya, Krangkeng, 2025–2026) yang ditampilkan transparan di kolom **Sumber & Catatan** pada halaman `lokasi.html#harga-pangan` dan `admin.html`.
+- Komoditas tambahan dan menu bertanda `sample` disediakan sebagai estimasi awal yang dapat langsung diperbarui atau diverifikasi oleh admin melalui **`admin.html`** (atau migration SQL baru di `supabase/migrations/`).

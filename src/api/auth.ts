@@ -1,9 +1,13 @@
 import { COPY } from '../content/copy';
 import { getSupabaseClient, isSupabaseConfigured, toFriendlyErrorMessage } from '../lib/supabase';
-import type { ApiResult } from '../types/domain';
+import type { ApiResult, UserRole } from '../types/domain';
 import {
+  authenticateLocalAccount,
   getLocalUser,
+  LOCAL_ADMIN_EMAIL,
   LOCAL_DEMO_EMAIL,
+  registerLocalAccount,
+  seedLocalAdminSession,
   seedLocalDemoJudgeSession,
   setLocalUser,
 } from './localStore';
@@ -12,11 +16,12 @@ export interface SessionUser {
   id: string;
   email: string;
   displayName?: string;
+  role: UserRole;
 }
 
 /**
  * Mengembalikan `true` bila `.env` Supabase belum diisi sehingga aplikasi berjalan dalam
- * Mode Demo Lokal menggunakan `localStorage` agar seluruh fitur tetap bisa diuji langsung.
+ * Mode Demo Lokal menggunakan `localStorage` dengan validasi akun nyata.
  */
 export function isDemoFallbackMode(): boolean {
   return !isSupabaseConfigured();
@@ -33,10 +38,19 @@ export async function getCurrentUser(): Promise<ApiResult<SessionUser | null>> {
     if (error || !data.user) {
       return { data: null, error: null };
     }
+
+    const { data: profileRow } = await client
+      .from('profiles')
+      .select('display_name, role')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
     return {
       data: {
         id: data.user.id,
         email: data.user.email ?? '',
+        displayName: profileRow?.display_name ?? undefined,
+        role: profileRow?.role ?? 'user',
       },
       error: null,
     };
@@ -48,22 +62,23 @@ export async function getCurrentUser(): Promise<ApiResult<SessionUser | null>> {
 export async function signInWithEmail(
   email: string,
   password: string,
+  rememberMe = true,
 ): Promise<ApiResult<SessionUser>> {
   const cleanEmail = email.trim();
-  if (!cleanEmail || password.length < 6) {
-    return { data: null, error: COPY.errors.validationGeneric };
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { data: null, error: 'Masukkan alamat email yang valid.' };
+  }
+  if (password.length < 6) {
+    return { data: null, error: 'Kata sandi minimal 6 karakter.' };
   }
 
   const client = getSupabaseClient();
   if (!client) {
-    const localId = `local-${cleanEmail.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-    const user: SessionUser = {
-      id: localId,
-      email: cleanEmail,
-      displayName: cleanEmail.split('@')[0] || 'Anak Kost',
-    };
-    setLocalUser(user);
-    return { data: user, error: null };
+    const result = authenticateLocalAccount(cleanEmail, password, rememberMe);
+    if (result.error || !result.user) {
+      return { data: null, error: result.error ?? COPY.errors.invalidCredentials };
+    }
+    return { data: result.user, error: null };
   }
 
   try {
@@ -74,8 +89,20 @@ export async function signInWithEmail(
     if (error || !data.user) {
       return { data: null, error: toFriendlyErrorMessage(error) };
     }
+
+    const { data: profileRow } = await client
+      .from('profiles')
+      .select('display_name, role')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
     return {
-      data: { id: data.user.id, email: data.user.email ?? cleanEmail },
+      data: {
+        id: data.user.id,
+        email: data.user.email ?? cleanEmail,
+        displayName: profileRow?.display_name ?? undefined,
+        role: profileRow?.role ?? 'user',
+      },
       error: null,
     };
   } catch (err) {
@@ -89,20 +116,20 @@ export async function signUpWithEmail(
   displayName?: string,
 ): Promise<ApiResult<SessionUser>> {
   const cleanEmail = email.trim();
-  if (!cleanEmail || password.length < 6) {
-    return { data: null, error: COPY.errors.validationGeneric };
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { data: null, error: 'Masukkan alamat email yang valid.' };
+  }
+  if (password.length < 6) {
+    return { data: null, error: 'Kata sandi minimal 6 karakter.' };
   }
 
   const client = getSupabaseClient();
   if (!client) {
-    const localId = `local-${cleanEmail.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-    const user: SessionUser = {
-      id: localId,
-      email: cleanEmail,
-      displayName: displayName?.trim() || cleanEmail.split('@')[0] || 'Anak Kost',
-    };
-    setLocalUser(user);
-    return { data: user, error: null };
+    const result = registerLocalAccount(cleanEmail, password, displayName);
+    if (result.error || !result.user) {
+      return { data: null, error: result.error ?? COPY.errors.validationGeneric };
+    }
+    return { data: result.user, error: null };
   }
 
   try {
@@ -115,7 +142,12 @@ export async function signUpWithEmail(
       return { data: null, error: toFriendlyErrorMessage(error) };
     }
     return {
-      data: { id: data.user.id, email: data.user.email ?? cleanEmail },
+      data: {
+        id: data.user.id,
+        email: data.user.email ?? cleanEmail,
+        displayName: displayName?.trim(),
+        role: 'user',
+      },
       error: null,
     };
   } catch (err) {
@@ -123,26 +155,30 @@ export async function signUpWithEmail(
   }
 }
 
-/**
- * Login 1-klik khusus Juri IT Competition 2026:
- * - Di Mode Lokal: langsung memuat profil Raka Pratama & riwayat 7 hari terakhir.
- * - Di Mode Supabase aktif: login ke akun demo yang disiapkan `npm run seed:demo`.
- */
 export async function signInAsDemoJudge(): Promise<ApiResult<SessionUser>> {
   const client = getSupabaseClient();
   if (!client) {
-    const demoUser = seedLocalDemoJudgeSession();
-    return { data: demoUser, error: null };
+    return { data: seedLocalDemoJudgeSession(), error: null };
   }
 
   const demoPassword = import.meta.env.VITE_DEMO_USER_PASSWORD?.trim();
   if (!demoPassword) {
-    // Jika password demo tidak dipublikasikan di client env, fallback ke sesi lokal demo agar juri tetap bisa menguji
-    const demoUser = seedLocalDemoJudgeSession();
-    return { data: demoUser, error: null };
+    return { data: seedLocalDemoJudgeSession(), error: null };
+  }
+  return signInWithEmail(LOCAL_DEMO_EMAIL, demoPassword, true);
+}
+
+export async function signInAsDemoAdmin(): Promise<ApiResult<SessionUser>> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { data: seedLocalAdminSession(), error: null };
   }
 
-  return signInWithEmail(LOCAL_DEMO_EMAIL, demoPassword);
+  const adminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD?.trim();
+  if (!adminPassword) {
+    return { data: seedLocalAdminSession(), error: null };
+  }
+  return signInWithEmail(LOCAL_ADMIN_EMAIL, adminPassword, true);
 }
 
 export async function signOut(): Promise<ApiResult<null>> {

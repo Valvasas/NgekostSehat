@@ -1,14 +1,15 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource/caveat/700.css';
 
 /*
  * Token desain resmi NgekosSehat (Style Guide Figma 3:2 — "Soft, Friendly & Sketchy").
- * Didaftarkan di @theme Tailwind v4 agar seluruh utilitas seperti bg-putih-nasi,
- * font-hand, dan shadow-sketch-press tersedia otomatis.
+ * Dipoles mengikuti prinsip Anti-Slop Design & Emil Kowalski Motion Rules:
+ * - Kurva tegas ease-out: cubic-bezier(0.23, 1, 0.32, 1)
+ * - Transisi mikro cepat (<200ms), tanpa ease-in yang terasa lambat
+ * - Feedback fisik :active scale(0.97) pada setiap kontrol interaktif
+ * - Hormati prefers-reduced-motion secara penuh
  */
 @theme {
-  /* --- Tipografi --- */
+  /* --- Tipografi (Tepat 2 keluarga sesuai aturan Anti-Slop) --- */
   --font-sans:
     'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-hand: 'Caveat', cursive;
@@ -28,6 +29,15 @@
   --shadow-sketch-press-active: 1px 1px 0 0 #0f172a;
   --shadow-sketch-emerald: 4px 4px 0 0 #a7f3d0;
   --shadow-sketch-amber: 4px 4px 0 0 #fde68a;
+  --shadow-sketch-sky: 4px 4px 0 0 #bae6fd;
+  --shadow-sketch-rose: 4px 4px 0 0 #fecdd3;
+}
+
+:root {
+  --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-micro: 140ms;
+  --dur-press: 75ms;
+  --dur-panel: 200ms;
 }
 
 @layer base {
@@ -36,16 +46,20 @@
     background-color: var(--color-putih-nasi);
     color: var(--color-hitam-kecap);
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* Focus ring konsisten dan kontras tinggi untuk navigasi keyboard */
+  body {
+    overflow-x: hidden;
+  }
+
   :focus-visible {
-    outline: 2px solid #059669;
+    outline: 2px solid #047857;
     outline-offset: 2px;
   }
 }
 
-/* Utilitas komponen gaya Sketchy */
+/* --- Primitif Sketchy --- */
 .sketch-border {
   border: 1.5px solid #0f172a;
 }
@@ -54,9 +68,10 @@
   border: 1.5px solid #0f172a;
   box-shadow: var(--shadow-sketch-press);
   transition:
-    transform 120ms ease,
-    box-shadow 120ms ease,
-    background-color 120ms ease;
+    transform var(--dur-micro) var(--ease-out-snappy),
+    box-shadow var(--dur-micro) var(--ease-out-snappy),
+    background-color var(--dur-micro) var(--ease-out-snappy),
+    border-color var(--dur-micro) var(--ease-out-snappy);
 }
 
 .sketch-press:hover:not(:disabled) {
@@ -64,8 +79,9 @@
 }
 
 .sketch-press:active:not(:disabled) {
-  transform: translate(1px, 2px);
+  transform: translate(1px, 2px) scale(0.97);
   box-shadow: var(--shadow-sketch-press-active);
+  transition-duration: var(--dur-press);
 }
 
 .sketch-card-emerald {
@@ -78,14 +94,218 @@
   box-shadow: var(--shadow-sketch-amber);
 }
 
+.sketch-card-sky {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-sky);
+}
+
+.sketch-card-rose {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-rose);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* --- Kontrol interaktif taktil (Anti-Slop 8-state) --- */
+.ui-tactile {
+  transition:
+    transform var(--dur-micro) var(--ease-out-snappy),
+    background-color var(--dur-micro) var(--ease-out-snappy),
+    border-color var(--dur-micro) var(--ease-out-snappy),
+    color var(--dur-micro) var(--ease-out-snappy);
+}
+
+.ui-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--dur-press);
+}
+
+/* --- Selotip miring khas kartu cerita & karakter Figma --- */
+.washi-tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 56px;
+  height: 18px;
+  border-radius: 2px;
+  transform: translateX(-50%) rotate(-3deg);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* --- Sistem Animasi Terorkestrasi & Presentasi --- */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawStroke {
+  from {
+    stroke-dashoffset: var(--dash-len, 320);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gentleSteam {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0.4;
+    transform: translateY(18px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes errorShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes spinnerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-hero-1 {
+  animation: heroRise 240ms var(--ease-out-snappy) both;
+}
+
+.anim-hero-2 {
+  animation: heroRise 240ms var(--ease-out-snappy) 60ms both;
+}
+
+.anim-hero-3 {
+  animation: heroRise 240ms var(--ease-out-snappy) 120ms both;
+}
+
+.anim-draw-path {
+  stroke-dasharray: var(--dash-len, 320);
+  stroke-dashoffset: var(--dash-len, 320);
+  animation: drawStroke 520ms var(--ease-out-snappy) 140ms forwards;
+}
+
+.anim-steam {
+  animation: gentleSteam 2800ms ease-in-out infinite;
+}
+
+.anim-sheet-up {
+  animation: sheetSlideUp var(--dur-panel) var(--ease-out-snappy) both;
+}
+
+.anim-backdrop-in {
+  animation: backdropFade 150ms ease-out both;
+}
+
+.anim-check-pop {
+  animation: checkPop 160ms var(--ease-out-snappy) both;
+}
+
+.anim-shake {
+  animation: errorShake 190ms var(--ease-out-snappy) both;
+}
+
+.anim-spin {
+  animation: spinnerSpin 650ms linear infinite;
+}
+
+.anim-toast-in {
+  animation: toastIn 160ms var(--ease-out-snappy) both;
+}
+
+/* Reveal sekali saat section masuk viewport (landing page presentation flow) */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 220ms var(--ease-out-snappy),
+    transform 220ms var(--ease-out-snappy);
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* Hormati preferensi pengguna yang mengurangi animasi */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
+  }
+
+  .anim-draw-path {
+    stroke-dashoffset: 0;
   }
 
   *,

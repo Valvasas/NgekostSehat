@@ -3,6 +3,8 @@
  * services/, api/, components/, dan pages/.
  */
 
+export type UserRole = 'user' | 'admin';
+
 export type Sex = 'pria' | 'wanita';
 
 export type ActivityLevel = 'sangat_jarang' | 'ringan' | 'sedang' | 'berat' | 'sangat_berat';
@@ -21,11 +23,27 @@ export type PlaceType = 'warung' | 'pasar' | 'toko';
 
 export type PlaceStatus = 'pending' | 'approved';
 
+export type FoodCommodityCategory = 'pokok' | 'protein' | 'sayur' | 'bumbu';
+
 export interface City {
   id: string;
   name: string;
   province: string;
   priceIndex: number;
+}
+
+export interface FoodPriceItem {
+  id: string;
+  cityId: string;
+  commodity: string;
+  category: FoodCommodityCategory;
+  unit: string;
+  priceIdr: number;
+  portionAmount: string;
+  portionPriceIdr: number;
+  marketSource: string;
+  referenceNote: string;
+  updatedAt?: string;
 }
 
 export interface MenuIngredient {
@@ -55,6 +73,7 @@ export interface MenuItem {
 export interface UserProfile {
   id: string;
   displayName: string;
+  role?: UserRole;
   sex: Sex;
   age: number;
   heightCm: number;

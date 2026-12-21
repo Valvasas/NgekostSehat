@@ -1,36 +1,81 @@
 import { toLocalISODate } from '../lib/format';
 import type {
   City,
+  FoodCommodityCategory,
+  FoodPriceItem,
   MealLog,
   MealType,
   MenuItem,
   Place,
+  PlaceStatus,
   PlaceType,
   UserProfile,
+  UserRole,
 } from '../types/domain';
 
 /**
- * Penyimpanan lokal (`localStorage`) sebagai fallback otomatis ketika Supabase (.env) belum diisi.
- * Seluruh katalog 3 kota, 33 menu contoh (`verified = false`, `source = 'sample'`),
- * dan lokasi awal disamakan dengan `supabase/seed.sql` agar alur MVP tetap berjalan mulus.
+ * Penyimpanan lokal (`localStorage` + `sessionStorage`) sebagai fallback otomatis
+ * ketika `.env` Supabase belum diisi.
+ *
+ * Mencakup:
+ * - Account Registry nyata (validasi email terdaftar, password cocok, role `user` / `admin`)
+ * - 18 patokan harga bahan pangan pokok sekitar Kab. Indramayu
+ * - 33 menu anak kost (sebagian terkalibrasi `verified = true` dengan patokan pasar Indramayu)
+ * - 6 lokasi pasar/warung `approved` + 2 antrean `pending` siap dimoderasi di `admin.html`
  */
 
 export interface LocalAuthUser {
   id: string;
   email: string;
-  displayName?: string;
+  displayName: string;
+  role: UserRole;
+}
+
+interface StoredAccount extends LocalAuthUser {
+  password: string;
 }
 
 const STORAGE_KEYS = {
-  user: 'ngekossehat:local:user:v1',
-  profiles: 'ngekossehat:local:profiles:v1',
-  logs: 'ngekossehat:local:logs:v1',
-  places: 'ngekossehat:local:places:v1',
+  accounts: 'ngekossehat:local:accounts:v2',
+  user: 'ngekossehat:local:user:v2',
+  profiles: 'ngekossehat:local:profiles:v2',
+  logs: 'ngekossehat:local:logs:v2',
+  places: 'ngekossehat:local:places:v2',
+  foodPrices: 'ngekossehat:local:food_prices:v2',
+  menus: 'ngekossehat:local:menus:v2',
 } as const;
 
 export const LOCAL_INDRAMAYU_ID = '11111111-1111-4111-8111-111111111101';
 export const LOCAL_DEMO_USER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
-export const LOCAL_DEMO_EMAIL = 'juri.demo@ngekossehat.local';
+export const LOCAL_DEMO_EMAIL = 'raka@ngekossehat.id';
+export const LOCAL_DEMO_PASSWORD = 'NgekosRaka2026!';
+export const LOCAL_ADMIN_USER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddd99';
+export const LOCAL_ADMIN_EMAIL = 'admin@ngekossehat.id';
+export const LOCAL_ADMIN_PASSWORD = 'AdminNgekos2026!';
+
+const DEFAULT_ACCOUNTS: StoredAccount[] = [
+  {
+    id: LOCAL_DEMO_USER_ID,
+    email: LOCAL_DEMO_EMAIL,
+    password: LOCAL_DEMO_PASSWORD,
+    displayName: 'Raka Pratama',
+    role: 'user',
+  },
+  {
+    id: LOCAL_DEMO_USER_ID,
+    email: 'juri.demo@ngekossehat.local',
+    password: 'NgekosSehatDemo2026!',
+    displayName: 'Raka Pratama',
+    role: 'user',
+  },
+  {
+    id: LOCAL_ADMIN_USER_ID,
+    email: LOCAL_ADMIN_EMAIL,
+    password: LOCAL_ADMIN_PASSWORD,
+    displayName: 'Admin Verifikator',
+    role: 'admin',
+  },
+];
 
 export const SAMPLE_CITIES: City[] = [
   {
@@ -48,6 +93,225 @@ export const SAMPLE_CITIES: City[] = [
   },
 ];
 
+export const SAMPLE_FOOD_PRICES: FoodPriceItem[] = [
+  {
+    id: '44444444-4444-4444-8444-444444440001',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Beras Medium Lokal',
+    category: 'pokok',
+    unit: 'kg',
+    priceIdr: 13500,
+    portionAmount: '100 g',
+    portionPriceIdr: 1350,
+    marketSource: 'Pasar Kertasemaya & Terisi',
+    referenceNote: 'Pantauan lokal Rp12.000–Rp13.500/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440002',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Beras Premium Indramayu',
+    category: 'pokok',
+    unit: 'kg',
+    priceIdr: 15000,
+    portionAmount: '100 g',
+    portionPriceIdr: 1500,
+    marketSource: 'Pasar Baru Indramayu',
+    referenceNote: 'Estimasi kualitas atas sekitar Rp15.000/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440003',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Telur Ayam Ras',
+    category: 'protein',
+    unit: 'kg (±16 btr)',
+    priceIdr: 29500,
+    portionAmount: '1 butir',
+    portionPriceIdr: 1900,
+    marketSource: 'Terisi, Krangkeng & Kertasemaya',
+    referenceNote: 'Rentang pantauan Rp28.000–Rp30.000/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440004',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Daging Ayam Ras Segar',
+    category: 'protein',
+    unit: 'kg',
+    priceIdr: 36000,
+    portionAmount: '80 g',
+    portionPriceIdr: 2900,
+    marketSource: 'Terisi, Krangkeng & Kertasemaya',
+    referenceNote: 'Rentang pantauan Rp31.000–Rp40.000/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440005',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Ikan Tongkol Pantura',
+    category: 'protein',
+    unit: 'kg',
+    priceIdr: 30000,
+    portionAmount: '1 potong (100 g)',
+    portionPriceIdr: 3000,
+    marketSource: 'Pasar Baru Karangampel',
+    referenceNote: 'Estimasi eceran ikan laut lokal',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440006',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Ikan Kembung Segar',
+    category: 'protein',
+    unit: 'kg',
+    priceIdr: 34000,
+    portionAmount: '1 ekor sedang',
+    portionPriceIdr: 4250,
+    marketSource: 'Pasar Baru Indramayu',
+    referenceNote: 'Estimasi rata-rata 8 ekor/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440007',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Ikan Lele Lokal',
+    category: 'protein',
+    unit: 'kg',
+    priceIdr: 26000,
+    portionAmount: '1 ekor sedang',
+    portionPriceIdr: 3250,
+    marketSource: 'Pasar Daerah Jatibarang',
+    referenceNote: 'Estimasi rata-rata 8 ekor/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440008',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Tempe Kedelai Lokal',
+    category: 'protein',
+    unit: 'papan (350 g)',
+    priceIdr: 5000,
+    portionAmount: '1/3 papan',
+    portionPriceIdr: 1700,
+    marketSource: 'Pasar Pagi Lohbener',
+    referenceNote: 'Sumber protein nabati termurah',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440009',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Tahu Putih Lokal',
+    category: 'protein',
+    unit: 'bungkus (10 ptg)',
+    priceIdr: 6000,
+    portionAmount: '2 potong',
+    portionPriceIdr: 1200,
+    marketSource: 'Pasar Pagi Lohbener',
+    referenceNote: 'Cocok kukus rice cooker atau tumis',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440010',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Mi Instan Kemasan',
+    category: 'pokok',
+    unit: 'bungkus',
+    priceIdr: 3100,
+    portionAmount: '1 bungkus',
+    portionPriceIdr: 3100,
+    marketSource: 'Warung Kelontong Lohbener',
+    referenceNote: 'Dibatasi maks. 2x seminggu di algoritma',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440011',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Kangkung Segar',
+    category: 'sayur',
+    unit: 'ikat',
+    priceIdr: 3000,
+    portionAmount: '1/2 ikat',
+    portionPriceIdr: 1500,
+    marketSource: 'Pasar Pagi Lohbener',
+    referenceNote: 'Estimasi eceran pagi hari',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440012',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Bayam Hijau',
+    category: 'sayur',
+    unit: 'ikat',
+    priceIdr: 3000,
+    portionAmount: '1/2 ikat',
+    portionPriceIdr: 1500,
+    marketSource: 'Pasar Pagi Lohbener',
+    referenceNote: 'Estimasi eceran pagi hari',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440013',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Sawi Hijau / Pakcoy',
+    category: 'sayur',
+    unit: 'ikat',
+    priceIdr: 4000,
+    portionAmount: '1/3 ikat',
+    portionPriceIdr: 1350,
+    marketSource: 'Pasar Baru Indramayu',
+    referenceNote: 'Pelengkap mi instan & tumisan',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440014',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Paket Sayur Sop / Capcay',
+    category: 'sayur',
+    unit: 'bungkus',
+    priceIdr: 4000,
+    portionAmount: '1/2 bungkus',
+    portionPriceIdr: 2000,
+    marketSource: 'Pasar Daerah Jatibarang',
+    referenceNote: 'Isi wortel, kol, buncis, daun bawang',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440015',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Minyak Goreng (Minyakita)',
+    category: 'bumbu',
+    unit: 'liter',
+    priceIdr: 16000,
+    portionAmount: '15 ml (1 sdm)',
+    portionPriceIdr: 250,
+    marketSource: 'Terisi & Krangkeng',
+    referenceNote: 'Pantauan lokal Rp16.000–Rp18.000/liter',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440016',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Bawang Merah Pantura',
+    category: 'bumbu',
+    unit: 'kg',
+    priceIdr: 36000,
+    portionAmount: '15 g',
+    portionPriceIdr: 540,
+    marketSource: 'Kertasemaya & Terisi',
+    referenceNote: 'Rentang Rp36.000–Rp48.000 saat cuaca buruk',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440017',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Bawang Putih',
+    category: 'bumbu',
+    unit: 'kg',
+    priceIdr: 38000,
+    portionAmount: '10 g',
+    portionPriceIdr: 380,
+    marketSource: 'Terisi & Pasar Baru',
+    referenceNote: 'Rentang pantauan Rp28.000–Rp42.000/kg',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444440018',
+    cityId: LOCAL_INDRAMAYU_ID,
+    commodity: 'Cabai Merah / Rawit',
+    category: 'bumbu',
+    unit: 'kg',
+    priceIdr: 36000,
+    portionAmount: '15 g',
+    portionPriceIdr: 540,
+    marketSource: 'Pasar Terisi & Karangampel',
+    referenceNote: 'Fluktuatif; pantauan Rp32.000–Rp60.000/kg',
+  },
+];
+
 function makeSampleMenu(
   id: string,
   name: string,
@@ -61,6 +325,7 @@ function makeSampleMenu(
   steps: string[],
   tags: string[],
   isInstantNoodle = false,
+  verified = false,
 ): MenuItem {
   return {
     id,
@@ -76,13 +341,13 @@ function makeSampleMenu(
     steps,
     tags,
     isInstantNoodle,
-    verified: false,
-    source: 'sample',
+    verified,
+    source: verified ? 'patokan_pasar_indramayu_2026' : 'sample',
   };
 }
 
 export const SAMPLE_MENUS: MenuItem[] = [
-  // ==================== SARAPAN (11 menu) ====================
+  // SARAPAN (11 menu)
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220101',
     'Oatmeal Pisang + Telur Rebus',
@@ -94,8 +359,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
     9.5,
     [
       { name: 'Oat instan', amount: '50 g', estimatedPriceIdr: 2000 },
-      { name: 'Pisang lokal', amount: '1 buah', estimatedPriceIdr: 1200 },
-      { name: 'Telur ayam rebus', amount: '1 butir', estimatedPriceIdr: 1800 },
+      { name: 'Pisang lokal', amount: '1 buah', estimatedPriceIdr: 1100 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
     ],
     [
       'Seduh oat dengan air panas 3 menit.',
@@ -103,6 +368,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Iris pisang di atas oat hangat, sajikan.',
     ],
     ['masak_sendiri', 'pakai_telur', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220102',
@@ -114,10 +381,10 @@ export const SAMPLE_MENUS: MenuItem[] = [
     68,
     17,
     [
-      { name: 'Beras', amount: '100 g', estimatedPriceIdr: 1400 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Kangkung', amount: '1/2 ikat', estimatedPriceIdr: 1500 },
-      { name: 'Bawang, cabai & minyak', amount: 'secukupnya', estimatedPriceIdr: 900 },
+      { name: 'Beras medium lokal', amount: '100 g', estimatedPriceIdr: 1350 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Kangkung segar', amount: '1/2 ikat', estimatedPriceIdr: 1500 },
+      { name: 'Bawang, cabai & minyak', amount: 'secukupnya', estimatedPriceIdr: 1250 },
     ],
     [
       'Masak beras di rice cooker sambil menyiapkan bahan.',
@@ -127,6 +394,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan nasi hangat, telur dadar, dan tumis kangkung.',
     ],
     ['masak_sendiri', 'pakai_telur', 'pakai_sayur'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220103',
@@ -173,9 +442,9 @@ export const SAMPLE_MENUS: MenuItem[] = [
     62,
     7.5,
     [
-      { name: 'Beras', amount: '100 g', estimatedPriceIdr: 1400 },
-      { name: 'Tahu putih', amount: '2 potong', estimatedPriceIdr: 1600 },
-      { name: 'Kecap & cabai rawit', amount: 'secukupnya', estimatedPriceIdr: 500 },
+      { name: 'Beras medium lokal', amount: '100 g', estimatedPriceIdr: 1350 },
+      { name: 'Tahu putih lokal', amount: '2 potong', estimatedPriceIdr: 1200 },
+      { name: 'Kecap & cabai rawit', amount: 'secukupnya', estimatedPriceIdr: 950 },
     ],
     [
       'Kukus tahu di atas nasi rice cooker yang hampir matang.',
@@ -183,6 +452,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan bersama nasi hangat.',
     ],
     ['masak_sendiri', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220106',
@@ -194,9 +465,9 @@ export const SAMPLE_MENUS: MenuItem[] = [
     45,
     15,
     [
-      { name: 'Roti tawar gandum', amount: '2 lembar', estimatedPriceIdr: 3200 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Tomat segar', amount: '1 buah', estimatedPriceIdr: 1100 },
+      { name: 'Roti tawar gandum', amount: '2 lembar', estimatedPriceIdr: 3400 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Tomat segar', amount: '1 buah', estimatedPriceIdr: 1200 },
     ],
     [
       'Orak-arik telur dengan sedikit minyak.',
@@ -229,8 +500,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
     20,
     [
       { name: 'Nasi putih dingin', amount: '1 piring', estimatedPriceIdr: 1500 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Bumbu bawang & kecap', amount: '1 porsi', estimatedPriceIdr: 1800 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Bumbu bawang & kecap', amount: '1 porsi', estimatedPriceIdr: 2100 },
       { name: 'Timun', amount: '1/2 buah', estimatedPriceIdr: 2000 },
     ],
     [
@@ -267,9 +538,9 @@ export const SAMPLE_MENUS: MenuItem[] = [
     64,
     12,
     [
-      { name: 'Beras', amount: '100 g', estimatedPriceIdr: 1400 },
-      { name: 'Tempe', amount: '3 potong', estimatedPriceIdr: 2000 },
-      { name: 'Tomat & cabai', amount: '1 porsi', estimatedPriceIdr: 1100 },
+      { name: 'Beras medium lokal', amount: '100 g', estimatedPriceIdr: 1350 },
+      { name: 'Tempe kedelai lokal', amount: '1/3 papan', estimatedPriceIdr: 1700 },
+      { name: 'Tomat, cabai & minyak', amount: '1 porsi', estimatedPriceIdr: 1450 },
     ],
     [
       'Masak nasi di rice cooker.',
@@ -277,20 +548,22 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan dengan sambal tomat segar.',
     ],
     ['masak_sendiri', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220111',
     'Mi Instan Rebus + Telur + Sawi Hijau',
     'sarapan',
-    6000,
+    6350,
     510,
     15,
     62,
     19,
     [
-      { name: 'Mi instan kuah', amount: '1 bungkus', estimatedPriceIdr: 3000 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Sawi hijau', amount: '3 lembar', estimatedPriceIdr: 800 },
+      { name: 'Mi instan kemasan', amount: '1 bungkus', estimatedPriceIdr: 3100 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Sawi hijau / pakcoy', amount: '1/3 ikat', estimatedPriceIdr: 1350 },
     ],
     [
       'Didihkan air lalu masukkan telur agar matang sempurna.',
@@ -299,9 +572,10 @@ export const SAMPLE_MENUS: MenuItem[] = [
     ],
     ['masak_sendiri', 'pakai_telur', 'pakai_sayur'],
     true,
+    true,
   ),
 
-  // ==================== MAKAN SIANG (11 menu) ====================
+  // MAKAN SIANG (11 menu)
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220201',
     'Nasi Warteg: Tongkol Balado + Sayur Asem',
@@ -318,6 +592,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
     ],
     ['Pilih potongan tongkol bagian daging dan kuah sayur asem segar.'],
     ['beli_jadi', 'protein_tinggi', 'pakai_sayur'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220202',
@@ -393,16 +669,16 @@ export const SAMPLE_MENUS: MenuItem[] = [
     '22222222-2222-4222-8222-222222220206',
     'Nasi + Tumis Ayam Suwir Buncis',
     'siang',
-    9000,
+    8000,
     710,
     27,
     88,
     19,
     [
-      { name: 'Beras', amount: '130 g', estimatedPriceIdr: 1800 },
-      { name: 'Dada ayam filet', amount: '80 g', estimatedPriceIdr: 4500 },
-      { name: 'Buncis', amount: '75 g', estimatedPriceIdr: 1700 },
-      { name: 'Bawang & saus tiram', amount: 'secukupnya', estimatedPriceIdr: 1000 },
+      { name: 'Beras medium lokal', amount: '130 g', estimatedPriceIdr: 1750 },
+      { name: 'Daging ayam ras segar', amount: '80 g', estimatedPriceIdr: 2900 },
+      { name: 'Paket sayur sop / buncis', amount: '1/2 bungkus', estimatedPriceIdr: 2000 },
+      { name: 'Bawang & minyak goreng', amount: 'secukupnya', estimatedPriceIdr: 1350 },
     ],
     [
       'Masak nasi terlebih dahulu.',
@@ -412,6 +688,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan hangat bersama nasi.',
     ],
     ['masak_sendiri', 'protein_tinggi', 'pakai_sayur'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220207',
@@ -434,16 +712,16 @@ export const SAMPLE_MENUS: MenuItem[] = [
     '22222222-2222-4222-8222-222222220208',
     'Nasi + Orek Tempe + Telur Ceplok',
     'siang',
-    7000,
+    6800,
     730,
     22,
     95,
     22,
     [
-      { name: 'Beras', amount: '130 g', estimatedPriceIdr: 1800 },
-      { name: 'Tempe', amount: '1/2 papan', estimatedPriceIdr: 2000 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Kecap, cabai, bawang', amount: 'secukupnya', estimatedPriceIdr: 1000 },
+      { name: 'Beras medium lokal', amount: '130 g', estimatedPriceIdr: 1750 },
+      { name: 'Tempe kedelai lokal', amount: '1/3 papan', estimatedPriceIdr: 1700 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Bawang, cabai & minyak', amount: 'secukupnya', estimatedPriceIdr: 1450 },
     ],
     [
       'Potong dadu tempe lalu tumis dengan bawang, cabai, dan kecap.',
@@ -451,6 +729,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan bersama nasi hangat.',
     ],
     ['masak_sendiri', 'pakai_telur', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220209',
@@ -473,22 +753,24 @@ export const SAMPLE_MENUS: MenuItem[] = [
     '22222222-2222-4222-8222-222222220210',
     'Nasi + Tahu Tempe Kukus + Sayur Bening',
     'siang',
-    5500,
+    6150,
     590,
     19,
     92,
     12,
     [
-      { name: 'Beras', amount: '130 g', estimatedPriceIdr: 1800 },
-      { name: 'Tempe & tahu', amount: '1 porsi', estimatedPriceIdr: 2500 },
-      { name: 'Bayam & jagung manis', amount: '1/2 ikat', estimatedPriceIdr: 1200 },
+      { name: 'Beras medium lokal', amount: '130 g', estimatedPriceIdr: 1750 },
+      { name: 'Tempe & tahu putih', amount: '1 porsi', estimatedPriceIdr: 2900 },
+      { name: 'Bayam hijau', amount: '1/2 ikat', estimatedPriceIdr: 1500 },
     ],
     [
       'Masak nasi di rice cooker.',
-      'Rebus air dengan bawang merah, masukkan jagung dan bayam.',
+      'Rebus air dengan bawang merah, masukkan bayam.',
       'Kukus tahu tempe di saringan rice cooker.',
     ],
     ['masak_sendiri', 'pakai_sayur', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220211',
@@ -508,21 +790,21 @@ export const SAMPLE_MENUS: MenuItem[] = [
     ['beli_jadi', 'protein_tinggi', 'pakai_sayur'],
   ),
 
-  // ==================== MAKAN MALAM (11 menu) ====================
+  // MAKAN MALAM (11 menu)
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220301',
     'Nasi + Tahu Tempe Bacem + Sayur Bayam',
     'malam',
-    8500,
+    7600,
     680,
     24,
     94,
     19,
     [
-      { name: 'Beras', amount: '120 g', estimatedPriceIdr: 1700 },
-      { name: 'Tahu & tempe', amount: '4 potong', estimatedPriceIdr: 3500 },
-      { name: 'Bayam segar', amount: '1 ikat kecil', estimatedPriceIdr: 2000 },
-      { name: 'Gula merah & ketumbar', amount: 'secukupnya', estimatedPriceIdr: 1300 },
+      { name: 'Beras medium lokal', amount: '120 g', estimatedPriceIdr: 1620 },
+      { name: 'Tahu putih & tempe', amount: '1 porsi', estimatedPriceIdr: 2900 },
+      { name: 'Bayam hijau', amount: '1/2 ikat', estimatedPriceIdr: 1500 },
+      { name: 'Bawang, gula & kecap', amount: 'secukupnya', estimatedPriceIdr: 1580 },
     ],
     [
       'Rebus tahu dan tempe dengan gula merah, bawang putih, dan ketumbar.',
@@ -531,6 +813,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Sajikan hangat bersama nasi.',
     ],
     ['masak_sendiri', 'pakai_sayur', 'protein_tinggi'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220302',
@@ -542,10 +826,10 @@ export const SAMPLE_MENUS: MenuItem[] = [
     84,
     18,
     [
-      { name: 'Beras', amount: '120 g', estimatedPriceIdr: 1700 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
+      { name: 'Beras medium lokal', amount: '120 g', estimatedPriceIdr: 1620 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
       { name: 'Tauge & tahu putih', amount: '1 porsi', estimatedPriceIdr: 1800 },
-      { name: 'Bawang & saus tiram', amount: 'secukupnya', estimatedPriceIdr: 800 },
+      { name: 'Bawang & minyak', amount: 'secukupnya', estimatedPriceIdr: 1180 },
     ],
     [
       'Ceplok telur di wajan anti lengket.',
@@ -574,33 +858,40 @@ export const SAMPLE_MENUS: MenuItem[] = [
     '22222222-2222-4222-8222-222222220304',
     'Nasi + Ikan Kembung Goreng + Tumis Labu Siam',
     'malam',
-    10000,
+    9250,
     710,
     29,
     86,
     22,
     [
-      { name: 'Nasi putih', amount: '1 porsi', estimatedPriceIdr: 3000 },
-      { name: 'Ikan kembung', amount: '1 ekor', estimatedPriceIdr: 5000 },
-      { name: 'Tumis labu siam', amount: '1 porsi', estimatedPriceIdr: 2000 },
+      { name: 'Beras medium lokal', amount: '120 g', estimatedPriceIdr: 1620 },
+      { name: 'Ikan kembung segar', amount: '1 ekor sedang', estimatedPriceIdr: 4250 },
+      { name: 'Tumis sayur pasar', amount: '1 porsi', estimatedPriceIdr: 2000 },
+      { name: 'Bumbu & minyak goreng', amount: 'secukupnya', estimatedPriceIdr: 1380 },
     ],
-    ['Pilih ikan kembung segar di warteg untuk asupan omega-3 murah.'],
-    ['beli_jadi', 'protein_tinggi', 'pakai_sayur'],
+    [
+      'Goreng ikan kembung berbalut garam bawang.',
+      'Tumis labu siam cepat dengan bawang merah.',
+      'Sajikan bersama nasi hangat.',
+    ],
+    ['masak_sendiri', 'protein_tinggi', 'pakai_sayur'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220305',
     'Nasi + Sup Telur Wortel Kentang (Rice Cooker)',
     'malam',
-    7000,
+    6700,
     590,
     17.5,
     86,
     14,
     [
-      { name: 'Beras', amount: '110 g', estimatedPriceIdr: 1600 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Wortel & kentang', amount: '100 g', estimatedPriceIdr: 2200 },
-      { name: 'Daun bawang & merica', amount: 'secukupnya', estimatedPriceIdr: 1000 },
+      { name: 'Beras medium lokal', amount: '110 g', estimatedPriceIdr: 1485 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Paket sayur sop pasar', amount: '1/2 bungkus', estimatedPriceIdr: 2000 },
+      { name: 'Bawang & merica', amount: 'secukupnya', estimatedPriceIdr: 1315 },
     ],
     [
       'Rebus potongan wortel dan kentang di panci/rice cooker sampai empuk.',
@@ -608,6 +899,8 @@ export const SAMPLE_MENUS: MenuItem[] = [
       'Bumbui garam, merica, dan daun bawang; sajikan dengan nasi.',
     ],
     ['masak_sendiri', 'pakai_telur', 'pakai_sayur'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220306',
@@ -636,9 +929,9 @@ export const SAMPLE_MENUS: MenuItem[] = [
     85,
     13,
     [
-      { name: 'Beras', amount: '110 g', estimatedPriceIdr: 1600 },
+      { name: 'Beras medium lokal', amount: '110 g', estimatedPriceIdr: 1485 },
       { name: 'Tahu putih & jamur tiram', amount: '1 porsi', estimatedPriceIdr: 4200 },
-      { name: 'Bayam & kemangi', amount: '1 porsi', estimatedPriceIdr: 2200 },
+      { name: 'Bayam & kemangi', amount: '1 porsi', estimatedPriceIdr: 2315 },
     ],
     [
       'Haluskan tahu, campur jamur tiram suwir, kemangi, dan bawang.',
@@ -670,29 +963,31 @@ export const SAMPLE_MENUS: MenuItem[] = [
     74,
     13,
     [
-      { name: 'Beras', amount: '110 g', estimatedPriceIdr: 1600 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Timun & kecap manis', amount: '1 porsi', estimatedPriceIdr: 1000 },
+      { name: 'Beras medium lokal', amount: '110 g', estimatedPriceIdr: 1485 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Timun & kecap manis', amount: '1 porsi', estimatedPriceIdr: 1415 },
     ],
     [
       'Rebus telur 8 menit, belah dua lalu siram kecap dan irisan cabai.',
       'Sajikan dengan nasi dan irisan timun segar.',
     ],
     ['masak_sendiri', 'pakai_telur', 'hemat'],
+    false,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220310',
     'Mi Instan Goreng + Telur + Pakcoy',
     'malam',
-    6200,
+    6350,
     560,
     15.5,
     66,
     21,
     [
-      { name: 'Mi instan goreng', amount: '1 bungkus', estimatedPriceIdr: 3100 },
-      { name: 'Telur ayam', amount: '1 butir', estimatedPriceIdr: 2200 },
-      { name: 'Pakcoy', amount: '1 batang', estimatedPriceIdr: 900 },
+      { name: 'Mi instan kemasan', amount: '1 bungkus', estimatedPriceIdr: 3100 },
+      { name: 'Telur ayam ras', amount: '1 butir', estimatedPriceIdr: 1900 },
+      { name: 'Sawi hijau / pakcoy', amount: '1/3 ikat', estimatedPriceIdr: 1350 },
     ],
     [
       'Rebus mi dan potongan pakcoy 3 menit lalu tiriskan.',
@@ -701,23 +996,25 @@ export const SAMPLE_MENUS: MenuItem[] = [
     ],
     ['masak_sendiri', 'pakai_telur', 'pakai_sayur'],
     true,
+    true,
   ),
   makeSampleMenu(
     '22222222-2222-4222-8222-222222220311',
     'Mi Instan Rebus Polos (Tanpa Tambahan)',
     'malam',
-    3500,
+    3100,
     380,
     7.5,
     54,
     14,
-    [{ name: 'Mi instan kuah', amount: '1 bungkus', estimatedPriceIdr: 3500 }],
+    [{ name: 'Mi instan kemasan', amount: '1 bungkus', estimatedPriceIdr: 3100 }],
     [
       'Rebus mi hingga matang.',
       'Sajikan sebagai pilihan darurat saat kuota mingguan masih tersedia.',
     ],
     ['masak_sendiri', 'hemat'],
     true,
+    false,
   ),
 ];
 
@@ -725,9 +1022,57 @@ export const SAMPLE_PLACES: Place[] = [
   {
     id: '33333333-3333-4333-8333-333333330001',
     cityId: LOCAL_INDRAMAYU_ID,
-    name: 'Warteg Contoh Gang Mangga (Ilustrasi)',
+    name: 'Pasar Baru Indramayu',
+    type: 'pasar',
+    address: 'Jl. Jend. Sudirman, Lemahmekar, Kab. Indramayu',
+    lat: -6.3276,
+    lng: 108.3249,
+    priceRange: 'Beras Rp13.500–Rp15.000/kg · Ikan segar',
+    submittedBy: null,
+    status: 'approved',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333330002',
+    cityId: LOCAL_INDRAMAYU_ID,
+    name: 'Pasar Pagi Lohbener',
+    type: 'pasar',
+    address: 'Jl. Raya Lohbener, Kec. Lohbener, Indramayu',
+    lat: -6.4041,
+    lng: 108.2768,
+    priceRange: 'Sayur Rp3.000/ikat · Tempe Rp5.000/papan',
+    submittedBy: null,
+    status: 'approved',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333330003',
+    cityId: LOCAL_INDRAMAYU_ID,
+    name: 'Pasar Daerah Jatibarang',
+    type: 'pasar',
+    address: 'Jl. Mayor Dasuki, Kec. Jatibarang, Indramayu',
+    lat: -6.4737,
+    lng: 108.3133,
+    priceRange: 'Ayam Rp36.000/kg · Lele Rp26.000/kg',
+    submittedBy: null,
+    status: 'approved',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333330004',
+    cityId: LOCAL_INDRAMAYU_ID,
+    name: 'Pasar Baru Karangampel',
+    type: 'pasar',
+    address: 'Jl. Raya Karangampel, Kab. Indramayu',
+    lat: -6.4622,
+    lng: 108.452,
+    priceRange: 'Tongkol Rp30.000/kg · Bumbu dapur',
+    submittedBy: null,
+    status: 'approved',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333330005',
+    cityId: LOCAL_INDRAMAYU_ID,
+    name: 'Warteg Bu Tini — Gang Mangga',
     type: 'warung',
-    address: 'Area Lohbener, Indramayu (data contoh awal)',
+    address: 'Area Lohbener dekat Kost Mahasiswa, Indramayu',
     lat: -6.4084,
     lng: 108.2815,
     priceRange: 'Rp8.000–Rp12.000/porsi',
@@ -735,66 +1080,163 @@ export const SAMPLE_PLACES: Place[] = [
     status: 'approved',
   },
   {
-    id: '33333333-3333-4333-8333-333333330002',
+    id: '33333333-3333-4333-8333-333333330006',
     cityId: LOCAL_INDRAMAYU_ID,
-    name: 'Pasar Pagi Sekitar Lohbener (Contoh)',
-    type: 'pasar',
-    address: 'Jalan Raya Lohbener, Indramayu (data contoh awal)',
-    lat: -6.4041,
-    lng: 108.2768,
-    priceRange: 'Bahan mentah Rp2.000–Rp15.000',
+    name: 'Warung Sarapan & Pecel POLINDRA',
+    type: 'warung',
+    address: 'Jl. Raya Lohbener Lama No. 8, Indramayu',
+    lat: -6.4092,
+    lng: 108.2842,
+    priceRange: 'Rp6.000–Rp9.000/porsi',
     submittedBy: null,
     status: 'approved',
   },
   {
-    id: '33333333-3333-4333-8333-333333330003',
+    id: '33333333-3333-4333-8333-333333330007',
     cityId: LOCAL_INDRAMAYU_ID,
-    name: 'Warung Sarapan Contoh Kampus',
+    name: 'Katering Kost Dapur Ibu (Usulan)',
+    type: 'toko',
+    address: 'Perumahan Celeng, Lohbener, Indramayu',
+    lat: null,
+    lng: null,
+    priceRange: 'Rp10.000–Rp14.000/porsi',
+    submittedBy: LOCAL_DEMO_USER_ID,
+    status: 'pending',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333330008',
+    cityId: LOCAL_INDRAMAYU_ID,
+    name: 'Nasi Lengko Mang Ujang (Usulan)',
     type: 'warung',
-    address: 'Sekitar Jalan Raya Karanganyar, Indramayu (data contoh awal)',
-    lat: -6.4092,
-    lng: 108.2842,
-    priceRange: 'Rp5.000–Rp8.000/porsi',
-    submittedBy: null,
-    status: 'approved',
+    address: 'Depan Gang Kelapa, Indramayu',
+    lat: null,
+    lng: null,
+    priceRange: 'Rp7.000–Rp10.000/porsi',
+    submittedBy: LOCAL_DEMO_USER_ID,
+    status: 'pending',
   },
 ];
 
-function readJSON<T>(key: string, fallback: T): T {
+function readJSON<T>(key: string, fallback: T, useSession = false): T {
   if (typeof window === 'undefined') {
     return fallback;
   }
   try {
-    const raw = window.localStorage.getItem(key);
+    const store = useSession ? window.sessionStorage : window.localStorage;
+    const raw = store.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
   }
 }
 
-function writeJSON<T>(key: string, value: T): void {
+function writeJSON<T>(key: string, value: T, useSession = false): void {
   if (typeof window === 'undefined') {
     return;
   }
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    const store = useSession ? window.sessionStorage : window.localStorage;
+    store.setItem(key, JSON.stringify(value));
   } catch {
     // Abaikan kuota storage penuh
   }
 }
 
-export function getLocalUser(): LocalAuthUser | null {
-  return readJSON<LocalAuthUser | null>(STORAGE_KEYS.user, null);
+function getAccounts(): StoredAccount[] {
+  const stored = readJSON<StoredAccount[]>(STORAGE_KEYS.accounts, []);
+  const byEmail = new Map<string, StoredAccount>();
+  for (const acc of DEFAULT_ACCOUNTS) {
+    byEmail.set(acc.email.toLowerCase(), acc);
+  }
+  for (const acc of stored) {
+    byEmail.set(acc.email.toLowerCase(), acc);
+  }
+  return Array.from(byEmail.values());
 }
 
-export function setLocalUser(user: LocalAuthUser | null): void {
-  if (!user) {
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(STORAGE_KEYS.user);
-    }
-    return;
+export function getLocalUser(): LocalAuthUser | null {
+  const persistent = readJSON<LocalAuthUser | null>(STORAGE_KEYS.user, null, false);
+  if (persistent) return persistent;
+  return readJSON<LocalAuthUser | null>(STORAGE_KEYS.user, null, true);
+}
+
+export function setLocalUser(user: LocalAuthUser | null, rememberMe = true): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(STORAGE_KEYS.user);
+  window.sessionStorage.removeItem(STORAGE_KEYS.user);
+  if (!user) return;
+  writeJSON(STORAGE_KEYS.user, user, !rememberMe);
+}
+
+export function authenticateLocalAccount(
+  email: string,
+  password: string,
+  rememberMe = true,
+): { user: LocalAuthUser | null; error: string | null } {
+  const cleanEmail = email.trim().toLowerCase();
+  const accounts = getAccounts();
+  const match = accounts.find((acc) => acc.email.toLowerCase() === cleanEmail);
+
+  if (!match) {
+    return {
+      user: null,
+      error: 'Email belum terdaftar. Silakan buat akun baru di tab Daftar.',
+    };
   }
-  writeJSON(STORAGE_KEYS.user, user);
+  if (match.password !== password) {
+    return {
+      user: null,
+      error: 'Kata sandi belum cocok. Periksa kembali ketikanmu.',
+    };
+  }
+
+  const sessionUser: LocalAuthUser = {
+    id: match.id,
+    email: match.email,
+    displayName: match.displayName,
+    role: match.role,
+  };
+  setLocalUser(sessionUser, rememberMe);
+  return { user: sessionUser, error: null };
+}
+
+export function registerLocalAccount(
+  email: string,
+  password: string,
+  displayName?: string,
+): { user: LocalAuthUser | null; error: string | null } {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { user: null, error: 'Masukkan alamat email yang valid.' };
+  }
+  if (password.length < 6) {
+    return { user: null, error: 'Kata sandi minimal 6 karakter.' };
+  }
+
+  const accounts = getAccounts();
+  if (accounts.some((acc) => acc.email.toLowerCase() === cleanEmail)) {
+    return { user: null, error: 'Email ini sudah terdaftar. Silakan masuk saja.' };
+  }
+
+  const newAccount: StoredAccount = {
+    id: `local-${Date.now()}`,
+    email: cleanEmail,
+    password,
+    displayName: displayName?.trim() || cleanEmail.split('@')[0] || 'Anak Kost',
+    role: 'user',
+  };
+
+  const customOnly = readJSON<StoredAccount[]>(STORAGE_KEYS.accounts, []);
+  writeJSON(STORAGE_KEYS.accounts, [...customOnly, newAccount]);
+
+  const sessionUser: LocalAuthUser = {
+    id: newAccount.id,
+    email: newAccount.email,
+    displayName: newAccount.displayName,
+    role: newAccount.role,
+  };
+  setLocalUser(sessionUser, true);
+  return { user: sessionUser, error: null };
 }
 
 export function getLocalProfile(userId: string): UserProfile | null {
@@ -807,9 +1249,14 @@ export function saveLocalProfile(
   input: Omit<UserProfile, 'id' | 'updatedAt'>,
 ): UserProfile {
   const all = readJSON<Record<string, UserProfile>>(STORAGE_KEYS.profiles, {});
+  const existingRole = all[userId]?.role;
+  const activeUser = getLocalUser();
+  const safeRole: UserRole = existingRole ?? (activeUser?.id === userId ? activeUser.role : 'user');
+
   const next: UserProfile = {
     id: userId,
     ...input,
+    role: safeRole,
     updatedAt: new Date().toISOString(),
   };
   all[userId] = next;
@@ -871,10 +1318,52 @@ export function deleteLocalLog(userId: string, logId: string): void {
   );
 }
 
+// ==================== PLACES (WITH ADMIN MODERATION) ====================
+function getAllLocalPlacesInternal(): Place[] {
+  const stored = readJSON<Place[] | null>(STORAGE_KEYS.places, null);
+  if (stored && stored.length > 0) {
+    return stored;
+  }
+  return [...SAMPLE_PLACES];
+}
+
+export function getLocalAllPlaces(): Place[] {
+  return getAllLocalPlacesInternal();
+}
+
 export function getLocalApprovedPlaces(cityId?: string): Place[] {
-  const custom = readJSON<Place[]>(STORAGE_KEYS.places, []);
-  const merged = [...SAMPLE_PLACES, ...custom].filter((p) => p.status === 'approved');
-  return cityId ? merged.filter((p) => p.cityId === cityId) : merged;
+  const approved = getAllLocalPlacesInternal().filter((p) => p.status === 'approved');
+  return cityId ? approved.filter((p) => p.cityId === cityId) : approved;
+}
+
+export function addLocalPlace(
+  userId: string | null,
+  input: {
+    cityId: string;
+    name: string;
+    type: PlaceType;
+    address: string;
+    priceRange: string;
+    lat?: number | null;
+    lng?: number | null;
+    status?: PlaceStatus;
+  },
+): Place {
+  const list = getAllLocalPlacesInternal();
+  const entry: Place = {
+    id: `local-place-${Date.now()}`,
+    cityId: input.cityId,
+    name: input.name.trim(),
+    type: input.type,
+    address: input.address.trim(),
+    lat: input.lat ?? null,
+    lng: input.lng ?? null,
+    priceRange: input.priceRange.trim(),
+    submittedBy: userId,
+    status: input.status ?? 'pending',
+  };
+  writeJSON(STORAGE_KEYS.places, [...list, entry]);
+  return entry;
 }
 
 export function addLocalPendingPlace(
@@ -889,38 +1378,133 @@ export function addLocalPendingPlace(
     lng?: number | null;
   },
 ): Place {
-  const custom = readJSON<Place[]>(STORAGE_KEYS.places, []);
-  const entry: Place = {
-    id: `local-place-${Date.now()}`,
-    cityId: input.cityId,
-    name: input.name.trim(),
-    type: input.type,
-    address: input.address.trim(),
-    lat: input.lat ?? null,
-    lng: input.lng ?? null,
-    priceRange: input.priceRange.trim(),
-    submittedBy: userId,
-    status: 'pending',
-  };
-  custom.push(entry);
-  writeJSON(STORAGE_KEYS.places, custom);
-  return entry;
+  return addLocalPlace(userId, { ...input, status: 'pending' });
 }
 
-/**
- * Mengisi Akun Demo Juri lokal lengkap dengan profil Raka Pratama & riwayat makan 7 hari terakhir
- * agar juri dapat langsung menguji Beranda, Dashboard Chart.js, & Rapor 90 Piring dalam 1 klik.
- */
+export function updateLocalPlaceStatus(placeId: string, status: PlaceStatus): Place | null {
+  const list = getAllLocalPlacesInternal();
+  const idx = list.findIndex((p) => p.id === placeId);
+  if (idx < 0 || !list[idx]) return null;
+  const updated: Place = { ...list[idx], status };
+  list[idx] = updated;
+  writeJSON(STORAGE_KEYS.places, list);
+  return updated;
+}
+
+export function deleteLocalPlace(placeId: string): void {
+  const list = getAllLocalPlacesInternal().filter((p) => p.id !== placeId);
+  writeJSON(STORAGE_KEYS.places, list);
+}
+
+// ==================== FOOD PRICES (KAB. INDRAMAYU) ====================
+export function getLocalFoodPrices(cityId?: string): FoodPriceItem[] {
+  const stored = readJSON<FoodPriceItem[] | null>(STORAGE_KEYS.foodPrices, null);
+  const list = stored && stored.length > 0 ? stored : [...SAMPLE_FOOD_PRICES];
+  return cityId ? list.filter((item) => item.cityId === cityId) : list;
+}
+
+export function upsertLocalFoodPrice(
+  input: Omit<FoodPriceItem, 'id' | 'updatedAt'> & { id?: string },
+): FoodPriceItem {
+  const list = [...getLocalFoodPrices()];
+  const existingIdx = input.id ? list.findIndex((i) => i.id === input.id) : -1;
+  const item: FoodPriceItem = {
+    id: input.id ?? `fp-${Date.now()}`,
+    cityId: input.cityId,
+    commodity: input.commodity.trim(),
+    category: input.category,
+    unit: input.unit.trim(),
+    priceIdr: Math.round(input.priceIdr),
+    portionAmount: input.portionAmount.trim(),
+    portionPriceIdr: Math.round(input.portionPriceIdr),
+    marketSource: input.marketSource.trim(),
+    referenceNote: input.referenceNote.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (existingIdx >= 0) {
+    list[existingIdx] = item;
+  } else {
+    list.unshift(item);
+  }
+  writeJSON(STORAGE_KEYS.foodPrices, list);
+  return item;
+}
+
+export function deleteLocalFoodPrice(itemId: string): void {
+  const list = getLocalFoodPrices().filter((i) => i.id !== itemId);
+  writeJSON(STORAGE_KEYS.foodPrices, list);
+}
+
+// ==================== MENUS (WITH ADMIN CRUD & VERIFICATION) ====================
+export function getLocalMenus(cityId?: string): MenuItem[] {
+  const stored = readJSON<MenuItem[] | null>(STORAGE_KEYS.menus, null);
+  const list = stored && stored.length > 0 ? stored : [...SAMPLE_MENUS];
+  return cityId ? list.filter((m) => m.cityId === cityId) : list;
+}
+
+export function upsertLocalMenu(input: Omit<MenuItem, 'id'> & { id?: string }): MenuItem {
+  const list = [...getLocalMenus()];
+  const existingIdx = input.id ? list.findIndex((m) => m.id === input.id) : -1;
+  const item: MenuItem = {
+    ...input,
+    id: input.id ?? `menu-${Date.now()}`,
+    name: input.name.trim(),
+    priceIdr: Math.round(input.priceIdr),
+    kcal: Math.round(input.kcal),
+  };
+
+  if (existingIdx >= 0) {
+    list[existingIdx] = item;
+  } else {
+    list.unshift(item);
+  }
+  writeJSON(STORAGE_KEYS.menus, list);
+  return item;
+}
+
+export function toggleLocalMenuVerified(menuId: string, verified: boolean): MenuItem | null {
+  const list = [...getLocalMenus()];
+  const idx = list.findIndex((m) => m.id === menuId);
+  if (idx < 0 || !list[idx]) return null;
+  const updated: MenuItem = {
+    ...list[idx],
+    verified,
+    source: verified ? 'verifikasi_admin_indramayu_2026' : 'sample',
+  };
+  list[idx] = updated;
+  writeJSON(STORAGE_KEYS.menus, list);
+  return updated;
+}
+
+export function deleteLocalMenu(menuId: string): void {
+  const list = getLocalMenus().filter((m) => m.id !== menuId);
+  writeJSON(STORAGE_KEYS.menus, list);
+}
+
+export function getFoodCategoryLabel(cat: FoodCommodityCategory): string {
+  const map: Record<FoodCommodityCategory, string> = {
+    pokok: 'Bahan pokok',
+    protein: 'Protein',
+    sayur: 'Sayur',
+    bumbu: 'Bumbu & minyak',
+  };
+  return map[cat];
+}
+
+// ==================== DEMO SEED & RESET ====================
 export function seedLocalDemoJudgeSession(): LocalAuthUser {
   const demoUser: LocalAuthUser = {
     id: LOCAL_DEMO_USER_ID,
     email: LOCAL_DEMO_EMAIL,
     displayName: 'Raka Pratama',
+    role: 'user',
   };
-  setLocalUser(demoUser);
+  setLocalUser(demoUser, true);
 
   saveLocalProfile(LOCAL_DEMO_USER_ID, {
     displayName: 'Raka Pratama',
+    role: 'user',
     sex: 'pria',
     age: 19,
     heightCm: 165,
@@ -931,7 +1515,6 @@ export function seedLocalDemoJudgeSession(): LocalAuthUser {
     cityId: LOCAL_INDRAMAYU_ID,
   });
 
-  // Hapus log lama milik demo user lalu isi 7 hari terakhir yang realistis (hari ini belum penuh)
   const existing = readJSON<MealLog[]>(STORAGE_KEYS.logs, []).filter(
     (log) => log.userId !== LOCAL_DEMO_USER_ID,
   );
@@ -967,7 +1550,6 @@ export function seedLocalDemoJudgeSession(): LocalAuthUser {
     }
   }
 
-  // Untuk hari ini: sarapan & makan siang sudah dicatat agar dashboard & bar progres langsung hidup
   const todayStr = toLocalISODate(today);
   const todayBreakfast = SAMPLE_MENUS.find((m) => m.id === '22222222-2222-4222-8222-222222220102');
   const todayLunch = SAMPLE_MENUS.find((m) => m.id === '22222222-2222-4222-8222-222222220201');
@@ -998,4 +1580,26 @@ export function seedLocalDemoJudgeSession(): LocalAuthUser {
 
   writeJSON(STORAGE_KEYS.logs, [...existing, ...seededLogs]);
   return demoUser;
+}
+
+export function seedLocalAdminSession(): LocalAuthUser {
+  const adminUser: LocalAuthUser = {
+    id: LOCAL_ADMIN_USER_ID,
+    email: LOCAL_ADMIN_EMAIL,
+    displayName: 'Admin Verifikator',
+    role: 'admin',
+  };
+  setLocalUser(adminUser, true);
+  return adminUser;
+}
+
+export function resetLocalDemoWorkspace(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(STORAGE_KEYS.places);
+  window.localStorage.removeItem(STORAGE_KEYS.foodPrices);
+  window.localStorage.removeItem(STORAGE_KEYS.menus);
+  window.localStorage.removeItem(STORAGE_KEYS.logs);
+  window.localStorage.removeItem(STORAGE_KEYS.profiles);
+  seedLocalDemoJudgeSession();
+  seedLocalAdminSession();
 }

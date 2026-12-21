@@ -1,4 +1,4 @@
-import { House, MapPin, User, Utensils, Wallet, type IconNode } from 'lucide';
+import { House, MapPin, ShieldCheck, User, Utensils, Wallet, type IconNode } from 'lucide';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
 
@@ -10,6 +10,7 @@ const TAB_ICONS: Record<NavTabKey, IconNode> = {
   budget: Wallet,
   lokasi: MapPin,
   profil: User,
+  admin: ShieldCheck,
 };
 
 const TAB_ORDER: NavTabKey[] = ['beranda', 'paket', 'budget', 'lokasi', 'profil'];

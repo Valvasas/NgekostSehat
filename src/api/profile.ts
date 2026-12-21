@@ -11,6 +11,7 @@ function mapProfileRow(row: ProfileRow): UserProfile {
   return {
     id: row.id,
     displayName: row.display_name,
+    role: row.role,
     sex: row.sex,
     age: row.age,
     heightCm: Number(row.height_cm),
@@ -48,7 +49,7 @@ export async function fetchMyProfile(): Promise<ApiResult<UserProfile | null>> {
     const { data, error } = await client
       .from('profiles')
       .select(
-        'id, display_name, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
+        'id, display_name, role, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
       )
       .eq('id', user.id)
       .maybeSingle();
@@ -105,7 +106,7 @@ export async function upsertMyProfile(input: SaveProfileInput): Promise<ApiResul
       .from('profiles')
       .upsert(payload, { onConflict: 'id' })
       .select(
-        'id, display_name, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
+        'id, display_name, role, sex, age, height_cm, weight_kg, activity_level, goal, monthly_budget_idr, city_id, updated_at',
       )
       .single();
 

@@ -1,12 +1,11 @@
 import '../styles/main.css';
-import { ArrowRight, Check, LogOut } from 'lucide';
+import { ArrowRight, Check, LogOut, ShieldCheck } from 'lucide';
 import { getCurrentUser, signInAsDemoJudge, signOut } from '../api/auth';
 import { fetchCities } from '../api/menus';
 import { fetchMyProfile, upsertMyProfile } from '../api/profile';
 import {
-  createAppHeader,
+  createAppShell,
   createBadge,
-  createBottomNav,
   createButton,
   createInputField,
   createSiNasiIllustration,
@@ -17,6 +16,7 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { formatRupiah } from '../lib/format';
 import { loadGuestDraft } from '../lib/guestDraft';
+import { triggerErrorShake } from '../lib/motion';
 import { ACTIVITY_MULTIPLIERS, calculateDailyBudget } from '../services';
 import type { ActivityLevel, City, NutritionGoal, Sex } from '../types/domain';
 
@@ -25,16 +25,17 @@ const root = document.getElementById('app');
 async function initPage(): Promise<void> {
   if (!root) return;
 
-  const header = createAppHeader({ title: 'Profil Gizi · 1/2', backHref: '/beranda.html' });
-  const skeletonWrap = createEl('div', {
-    className: 'mx-auto max-w-md px-4 py-6',
-    children: [createSkeletonList(3, 'Memuat profil gizi')],
-  });
-  replaceContent(root, [header, skeletonWrap, createBottomNav('profil')]);
+  replaceContent(root, [
+    createAppShell({
+      activeTab: 'profil',
+      title: 'Profil Gizi & Budget',
+      subtitle: 'Langkah 1/2 · Dipakai menghitung IMT, target kalori, dan jatah makan harian',
+      content: createSkeletonList(3, 'Memuat profil gizi'),
+    }),
+  ]);
 
   let userRes = await getCurrentUser();
   if (!userRes.data) {
-    // Jika belum ada sesi saat membuka langsung, otomatis pakai sesi demo lokal agar tidak buntu
     await signInAsDemoJudge();
     userRes = await getCurrentUser();
   }
@@ -134,9 +135,9 @@ async function initPage(): Promise<void> {
     children: [450_000, 600_000, 750_000, 900_000].map((preset) =>
       createEl('button', {
         className:
-          'min-h-11 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-600',
+          'ui-tactile min-h-10 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 tabular-nums hover:border-emerald-600 hover:bg-emerald-50 cursor-pointer',
         attrs: { type: 'button' },
-        text: `${formatRupiah(preset / 1000).replace('Rp', '')}rb`,
+        text: `${Math.round(preset / 1000)}rb`,
         on: {
           click: () => {
             monthlyBudgetIdr = preset;
@@ -160,9 +161,10 @@ async function initPage(): Promise<void> {
       ).map((opt) =>
         createEl('button', {
           className:
-            sex === opt.key
-              ? 'inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-emerald-600 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700'
-              : 'inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700',
+            'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm cursor-pointer ' +
+            (sex === opt.key
+              ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
+              : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
           attrs: { type: 'button', 'aria-pressed': String(sex === opt.key) },
           children: [sex === opt.key ? createLucideIcon(Check, { size: 15 }) : null, opt.label],
           on: {
@@ -184,9 +186,11 @@ async function initPage(): Promise<void> {
       (Object.keys(COPY.activityLabels) as ActivityLevel[]).map((key) => {
         const active = activityLevel === key;
         return createEl('button', {
-          className: active
-            ? 'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border-[1.5px] border-emerald-600 bg-emerald-50 px-3.5 py-2.5 text-left'
-            : 'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-slate-300',
+          className:
+            'ui-tactile flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-emerald-600 bg-emerald-50'
+              : 'border border-slate-200 bg-white hover:border-slate-300'),
           attrs: { type: 'button', 'aria-pressed': String(active) },
           children: [
             createEl('span', {
@@ -209,18 +213,20 @@ async function initPage(): Promise<void> {
   }
   renderActivityCards();
 
-  const goalWrap = createEl('div', { className: 'grid gap-2' });
+  const goalWrap = createEl('div', { className: 'grid gap-2 sm:grid-cols-3' });
   function renderGoalChips(): void {
     replaceContent(
       goalWrap,
       (Object.keys(COPY.goalLabels) as NutritionGoal[]).map((key) => {
         const active = goal === key;
         return createEl('button', {
-          className: active
-            ? 'flex min-h-11 items-center gap-2 rounded-xl border-[1.5px] border-emerald-600 bg-emerald-50 px-3.5 py-2 text-left text-xs font-bold text-emerald-800'
-            : 'flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-left text-xs font-medium text-slate-700',
+          className:
+            'ui-tactile flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-800'
+              : 'border border-slate-200 bg-white font-medium text-slate-700 hover:border-slate-300'),
           attrs: { type: 'button', 'aria-pressed': String(active) },
-          children: [active ? createLucideIcon(Check, { size: 15 }) : null, COPY.goalLabels[key]],
+          children: [active ? createLucideIcon(Check, { size: 14 }) : null, COPY.goalLabels[key]],
           on: {
             click: () => {
               goal = key;
@@ -273,7 +279,7 @@ async function initPage(): Promise<void> {
   });
 
   const formEl = createEl('form', {
-    className: 'mt-4 space-y-5',
+    className: 'space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-8',
     on: {
       submit: async (e) => {
         e.preventDefault();
@@ -291,26 +297,31 @@ async function initPage(): Promise<void> {
 
         if (!displayName) {
           nameField.setError('Isi nama panggilanmu dulu ya.');
+          triggerErrorShake(formEl);
           return;
         }
         if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 300) {
           weightField.setError('Berat badan harus antara 20–300 kg.');
+          triggerErrorShake(formEl);
           return;
         }
         if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
           heightField.setError('Tinggi badan harus antara 100–250 cm.');
+          triggerErrorShake(formEl);
           return;
         }
         if (!Number.isFinite(age) || age < 10 || age > 100) {
           ageField.setError('Usia harus antara 10–100 tahun.');
+          triggerErrorShake(formEl);
           return;
         }
         if (!Number.isFinite(monthlyBudgetIdr) || monthlyBudgetIdr < 0) {
           budgetField.setError('Budget bulanan harus >= Rp0.');
+          triggerErrorShake(formEl);
           return;
         }
 
-        submitBtn.disabled = true;
+        submitBtn.setLoading(true, 'Menyimpan profil...');
         const saved = await upsertMyProfile({
           displayName,
           sex,
@@ -322,7 +333,7 @@ async function initPage(): Promise<void> {
           monthlyBudgetIdr,
           cityId,
         });
-        submitBtn.disabled = false;
+        submitBtn.setLoading(false);
 
         if (saved.error || !saved.data) {
           showToast({ message: saved.error ?? COPY.errors.unknown });
@@ -333,12 +344,14 @@ async function initPage(): Promise<void> {
       },
     },
     children: [
-      nameField.wrapper,
       createEl('div', {
-        className: 'grid grid-cols-2 gap-3',
+        className: 'grid gap-4 sm:grid-cols-2',
+        children: [nameField.wrapper, ageField.wrapper],
+      }),
+      createEl('div', {
+        className: 'grid gap-4 sm:grid-cols-2',
         children: [weightField.wrapper, heightField.wrapper],
       }),
-      ageField.wrapper,
       createEl('div', {
         children: [
           createEl('p', {
@@ -367,78 +380,124 @@ async function initPage(): Promise<void> {
         ],
       }),
       createEl('div', {
+        className: 'grid gap-4 sm:grid-cols-2',
         children: [
-          createEl('label', {
-            className: 'block text-sm font-semibold text-slate-900',
-            attrs: { for: 'prof-city' },
-            text: 'Kota domisili kost',
+          createEl('div', {
+            children: [
+              createEl('label', {
+                className: 'block text-sm font-semibold text-slate-900',
+                attrs: { for: 'prof-city' },
+                text: 'Kota domisili kost',
+              }),
+              citySelect,
+              cityHelper,
+            ],
           }),
-          citySelect,
-          cityHelper,
+          createEl('div', {
+            children: [budgetField.wrapper, budgetPreviewEl, budgetQuickChips],
+          }),
         ],
-      }),
-      createEl('div', {
-        children: [budgetField.wrapper, budgetPreviewEl, budgetQuickChips],
       }),
       submitBtn,
     ],
   });
 
-  const logoutCard = createEl('div', {
-    className:
-      'mt-6 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4',
+  const leftAside = createEl('div', {
+    className: 'space-y-4 lg:col-span-4',
     children: [
-      createEl('div', {
+      createEl('section', {
+        className: 'sketch-card-emerald rounded-2xl bg-white p-5',
         children: [
-          createEl('p', {
-            className: 'text-xs font-bold text-slate-900',
-            text: userRes.data?.email ?? 'Sesi Lokal',
+          createEl('div', {
+            className: 'flex items-center justify-between gap-3',
+            children: [
+              createEl('div', {
+                children: [
+                  createEl('h2', {
+                    className: 'text-xl font-extrabold text-slate-900',
+                    text: 'Kenalan dulu, yuk!',
+                  }),
+                  createEl('p', {
+                    className: 'mt-1 text-xs leading-relaxed text-slate-600',
+                    text: 'Data disimpan privat untuk menghitung IMT (Kemenkes RI) dan target energi Mifflin-St Jeor.',
+                  }),
+                ],
+              }),
+              createSiNasiIllustration(58),
+            ],
           }),
-          createEl('p', {
-            className: 'text-xs text-slate-500',
-            text: 'Keluar atau ganti akun demo',
+          createEl('div', {
+            className: 'mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600',
+            text: COPY.brand.disclaimer,
           }),
         ],
       }),
-      createButton({
-        label: 'Keluar',
-        variant: 'secondary',
-        icon: LogOut,
-        onClick: async () => {
-          await signOut();
-          window.location.href = '/masuk.html';
-        },
-      }),
-    ],
-  });
-
-  const container = createEl('div', {
-    className: 'mx-auto max-w-md px-4 pt-5 pb-24',
-    children: [
-      createEl('div', {
-        className: 'flex items-center justify-between gap-3',
+      createEl('section', {
+        className: 'rounded-2xl border border-slate-200 bg-white p-5 space-y-3',
         children: [
           createEl('div', {
             children: [
-              createEl('h2', {
-                className: 'text-2xl font-extrabold text-slate-900',
-                text: 'Kenalan dulu, yuk!',
+              createEl('p', {
+                className: 'text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                text: 'AKUN AKTIF',
               }),
               createEl('p', {
-                className: 'mt-1 text-xs leading-relaxed text-slate-600',
-                text: 'Dipakai buat hitung IMT, target kalori harian, dan jatah budget makanmu.',
+                className: 'mt-1 truncate text-sm font-bold text-slate-900',
+                text: userRes.data?.email ?? 'Sesi Lokal',
+              }),
+              createEl('div', {
+                className: 'mt-1.5',
+                children: [
+                  createBadge(
+                    userRes.data?.role === 'admin' ? 'Admin Verifikator' : 'Mahasiswa Kost',
+                    userRes.data?.role === 'admin' ? 'sky' : 'emerald',
+                  ),
+                ],
               }),
             ],
           }),
-          createSiNasiIllustration(60),
+          createEl('div', {
+            className: 'flex flex-col gap-2 pt-1',
+            children: [
+              createEl('a', {
+                className:
+                  'ui-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100',
+                attrs: { href: '/admin.html' },
+                children: [
+                  createLucideIcon(ShieldCheck, { size: 15, className: 'text-emerald-700' }),
+                  'Buka Panel Admin',
+                ],
+              }),
+              createButton({
+                label: 'Keluar & Ganti Akun',
+                variant: 'secondary',
+                icon: LogOut,
+                fullWidth: true,
+                onClick: async () => {
+                  await signOut();
+                  window.location.href = '/masuk.html';
+                },
+              }),
+            ],
+          }),
         ],
       }),
-      formEl,
-      logoutCard,
     ],
   });
 
-  replaceContent(root, [header, container, createBottomNav('profil')]);
+  const grid = createEl('div', {
+    className: 'grid items-start gap-5 lg:grid-cols-12',
+    children: [leftAside, formEl],
+  });
+
+  replaceContent(root, [
+    createAppShell({
+      activeTab: 'profil',
+      title: 'Profil Gizi & Budget',
+      subtitle: 'Langkah 1/2 · Atur data tubuh, aktivitas, kota, dan jatah makan bulanan',
+      content: grid,
+    }),
+  ]);
 }
 
 void initPage();

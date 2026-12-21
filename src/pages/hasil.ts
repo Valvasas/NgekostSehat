@@ -3,8 +3,7 @@ import { ArrowRight, Info, Moon, Pencil, Sun, Sunrise } from 'lucide';
 import { fetchCities } from '../api/menus';
 import { fetchMyProfile } from '../api/profile';
 import {
-  createAppHeader,
-  createBottomNav,
+  createAppShell,
   createButton,
   createEmptyState,
   createImtBadge,
@@ -13,26 +12,37 @@ import {
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { formatAngka, formatKalori, formatRupiah } from '../lib/format';
+import { animateNumber } from '../lib/motion';
 import {
   calculateDailyBudget,
   calculateNutritionProfile,
   splitDailyBudget,
   splitDailyCalories,
 } from '../services';
+import type { ImtCategory } from '../types/domain';
 
 const root = document.getElementById('app');
+
+function getImtMarkerPercent(imt: number, category: ImtCategory): number {
+  if (category === 'sangat_kurus' || imt < 17) return 8;
+  if (category === 'kurus' || imt < 18.5) return 22;
+  if (category === 'normal' || imt <= 25)
+    return Math.min(62, Math.max(32, 30 + ((imt - 18.5) / 6.5) * 32));
+  if (category === 'gemuk' || imt <= 27) return 75;
+  return 90;
+}
 
 async function initPage(): Promise<void> {
   if (!root) return;
 
-  const header = createAppHeader({ title: 'Status Gizi · 2/2', backHref: '/profil-gizi.html' });
   replaceContent(root, [
-    header,
-    createEl('div', {
-      className: 'mx-auto max-w-md px-4 py-6',
-      children: [createSkeletonList(3, 'Menghitung hasil status gizi')],
+    createAppShell({
+      activeTab: 'profil',
+      title: 'Status Gizi',
+      subtitle: 'Langkah 2/2 · Hasil IMT Kemenkes RI dan alokasi kalori harian',
+      backHref: '/profil-gizi.html',
+      content: createSkeletonList(3, 'Menghitung hasil status gizi'),
     }),
-    createBottomNav('profil'),
   ]);
 
   const [profileRes, citiesRes] = await Promise.all([fetchMyProfile(), fetchCities()]);
@@ -40,22 +50,19 @@ async function initPage(): Promise<void> {
 
   if (!profile) {
     replaceContent(root, [
-      header,
-      createEl('div', {
-        className: 'mx-auto max-w-md px-4 py-8',
-        children: [
-          createEmptyState({
-            title: 'Profil gizi belum diisi',
-            description:
-              'Isi data tubuh dan budget bulananmu dulu biar Si Nasi bisa menghitung kebutuhan gizimu.',
-            actionLabel: 'Isi Profil Gizi',
-            onAction: () => {
-              window.location.href = '/profil-gizi.html';
-            },
-          }),
-        ],
+      createAppShell({
+        activeTab: 'profil',
+        title: 'Status Gizi',
+        content: createEmptyState({
+          title: 'Profil gizi belum diisi',
+          description:
+            'Isi data tubuh dan budget bulananmu dulu biar Si Nasi bisa menghitung kebutuhan gizimu.',
+          actionLabel: 'Isi Profil Gizi',
+          onAction: () => {
+            window.location.href = '/profil-gizi.html';
+          },
+        }),
       }),
-      createBottomNav('profil'),
     ]);
     return;
   }
@@ -75,13 +82,23 @@ async function initPage(): Promise<void> {
   const cityName =
     citiesRes.data?.find((c) => c.id === profile.cityId)?.name ?? COPY.brand.locationDefault;
 
-  const progressBar = createEl('div', {
-    className: 'mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100',
-    children: [createEl('div', { className: 'h-full w-full rounded-full bg-emerald-600' })],
+  const imtNumberEl = createEl('p', {
+    className: 'text-5xl font-extrabold text-slate-900 tabular-nums',
+    text: formatAngka(nutrition.imt, 1),
+  });
+  const bmrNumberEl = createEl('p', {
+    className: 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums',
+    text: formatAngka(nutrition.bmr, 0),
+  });
+  const tdeeNumberEl = createEl('p', {
+    className: 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums',
+    text: formatAngka(nutrition.targetCalories, 0),
   });
 
+  const markerLeft = getImtMarkerPercent(nutrition.imt, nutrition.imtCategory);
+
   const imtCard = createEl('section', {
-    className: 'sketch-card-emerald mt-4 rounded-2xl bg-white p-5',
+    className: 'sketch-card-emerald rounded-2xl bg-white p-6',
     children: [
       createEl('div', {
         className: 'flex items-center justify-between gap-2',
@@ -94,77 +111,87 @@ async function initPage(): Promise<void> {
         ],
       }),
       createEl('div', {
-        className: 'mt-1.5 flex items-baseline gap-2',
+        className: 'mt-2 flex items-baseline gap-2',
         children: [
-          createEl('p', {
-            className: 'text-4xl font-extrabold text-slate-900 tabular-nums',
-            text: formatAngka(nutrition.imt, 1),
-          }),
+          imtNumberEl,
           createEl('span', { className: 'text-sm font-medium text-slate-500', text: 'kg/m²' }),
         ],
       }),
       createEl('div', {
-        className: 'mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100',
+        className: 'relative mt-5 pt-3',
         children: [
-          createEl('div', { className: 'w-1/4 bg-sky-500' }),
-          createEl('div', { className: 'w-1/4 bg-emerald-500' }),
-          createEl('div', { className: 'w-1/4 bg-amber-400' }),
-          createEl('div', { className: 'w-1/4 bg-red-500' }),
+          createEl('span', {
+            className:
+              'absolute top-0 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-slate-900 shadow',
+            attrs: { style: `left: ${markerLeft}%`, 'aria-hidden': 'true' },
+          }),
+          createEl('div', {
+            className: 'flex h-3 overflow-hidden rounded-full bg-slate-100',
+            children: [
+              createEl('div', { className: 'w-[25%] bg-sky-500' }),
+              createEl('div', { className: 'w-[40%] bg-emerald-500' }),
+              createEl('div', { className: 'w-[15%] bg-amber-400' }),
+              createEl('div', { className: 'w-[20%] bg-red-500' }),
+            ],
+          }),
+          createEl('div', {
+            className:
+              'mt-1.5 flex justify-between text-[11px] font-medium text-slate-500 tabular-nums',
+            children: [
+              createEl('span', { text: 'Kurus (<18,5)' }),
+              createEl('span', { text: 'Normal (18,5–25)' }),
+              createEl('span', { text: 'Gemuk (>25)' }),
+            ],
+          }),
         ],
       }),
       createEl('p', {
-        className: 'mt-3 text-xs leading-relaxed text-slate-600',
+        className: 'mt-4 text-sm leading-relaxed text-slate-600',
         text: COPY.imtDescriptions[nutrition.imtCategory],
       }),
       createEl('p', {
-        className: 'mt-2 font-hand text-xl text-emerald-700',
+        className: 'mt-2 font-hand text-2xl text-emerald-700',
         text: 'data siap jadi panduan makan harianmu!',
       }),
     ],
   });
 
   const energyGrid = createEl('section', {
-    className: 'mt-4 grid grid-cols-2 gap-3',
+    className: 'grid grid-cols-2 gap-4',
     children: [
       createEl('div', {
-        className: 'rounded-2xl border border-slate-200 bg-white p-4',
+        className: 'rounded-2xl border border-slate-200 bg-white p-5',
         children: [
           createEl('p', {
             className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500',
             text: 'BMR',
           }),
-          createEl('p', {
-            className: 'mt-1 text-2xl font-extrabold text-slate-900 tabular-nums',
-            text: formatAngka(nutrition.bmr, 0),
-          }),
-          createEl('p', { className: 'text-xs text-slate-500', text: 'kkal saat istirahat' }),
+          bmrNumberEl,
+          createEl('p', { className: 'mt-1 text-xs text-slate-500', text: 'kkal saat istirahat' }),
         ],
       }),
       createEl('div', {
-        className: 'rounded-2xl border-[1.5px] border-amber-400 bg-amber-50 p-4',
+        className: 'sketch-card-amber rounded-2xl bg-amber-50 p-5',
         children: [
           createEl('p', {
-            className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-amber-800',
+            className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-amber-900',
             text: 'TDEE · TARGET',
           }),
-          createEl('p', {
-            className: 'mt-1 text-2xl font-extrabold text-slate-900 tabular-nums',
-            text: formatAngka(nutrition.targetCalories, 0),
-          }),
-          createEl('p', { className: 'text-xs text-amber-900', text: 'kkal per hari' }),
+          tdeeNumberEl,
+          createEl('p', { className: 'mt-1 text-xs text-amber-900', text: 'kkal per hari' }),
         ],
       }),
     ],
   });
 
   const splitCard = createEl('section', {
-    className: 'mt-4 rounded-2xl border border-slate-200 bg-white p-4',
+    className: 'rounded-2xl border border-slate-200 bg-white p-6',
     children: [
       createEl('div', {
-        className: 'flex items-center justify-between gap-2',
+        className: 'flex flex-wrap items-center justify-between gap-2',
         children: [
           createEl('h2', {
-            className: 'text-sm font-bold text-slate-900',
+            className: 'text-base font-extrabold text-slate-900',
             text: 'Pembagian kalori & budget harian',
           }),
           createEl('span', {
@@ -174,7 +201,7 @@ async function initPage(): Promise<void> {
         ],
       }),
       createEl('div', {
-        className: 'mt-3 space-y-2.5',
+        className: 'mt-4 space-y-3',
         children: [
           { key: 'sarapan', icon: Sunrise, pct: '25%' },
           { key: 'siang', icon: Sun, pct: '40%' },
@@ -182,15 +209,15 @@ async function initPage(): Promise<void> {
         ].map((item) => {
           const slotKey = item.key as 'sarapan' | 'siang' | 'malam';
           return createEl('div', {
-            className: 'flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5',
+            className: 'flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3',
             children: [
               createEl('div', {
-                className: 'flex items-center gap-2.5',
+                className: 'flex items-center gap-3',
                 children: [
                   createEl('span', {
                     className:
-                      'flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700',
-                    children: [createLucideIcon(item.icon, { size: 17 })],
+                      'flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-emerald-700',
+                    children: [createLucideIcon(item.icon, { size: 18 })],
                   }),
                   createEl('div', {
                     children: [
@@ -228,15 +255,15 @@ async function initPage(): Promise<void> {
 
   const disclaimerBox = createEl('div', {
     className:
-      'mt-4 flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 p-3.5 text-xs leading-relaxed text-sky-900',
+      'flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs leading-relaxed text-sky-900',
     children: [
-      createLucideIcon(Info, { size: 16, className: 'mt-0.5 text-sky-700' }),
+      createLucideIcon(Info, { size: 16, className: 'mt-0.5 shrink-0 text-sky-700' }),
       createEl('p', { text: COPY.brand.disclaimer }),
     ],
   });
 
   const actions = createEl('div', {
-    className: 'mt-5 space-y-2.5',
+    className: 'grid gap-3 sm:grid-cols-2',
     children: [
       createButton({
         label: 'Racik Paket Makan Sekarang',
@@ -260,12 +287,30 @@ async function initPage(): Promise<void> {
     ],
   });
 
-  const container = createEl('div', {
-    className: 'mx-auto max-w-md px-4 pt-4 pb-24',
-    children: [progressBar, imtCard, energyGrid, splitCard, disclaimerBox, actions],
+  const grid = createEl('div', {
+    className: 'grid items-start gap-5 lg:grid-cols-12',
+    children: [
+      createEl('div', { className: 'space-y-4 lg:col-span-6', children: [imtCard, energyGrid] }),
+      createEl('div', {
+        className: 'space-y-4 lg:col-span-6',
+        children: [splitCard, disclaimerBox, actions],
+      }),
+    ],
   });
 
-  replaceContent(root, [header, container, createBottomNav('profil')]);
+  replaceContent(root, [
+    createAppShell({
+      activeTab: 'profil',
+      title: 'Status Gizi & Target Harian',
+      subtitle: `Langkah 2/2 · Profil ${profile.displayName} di ${cityName}`,
+      backHref: '/profil-gizi.html',
+      content: grid,
+    }),
+  ]);
+
+  animateNumber(imtNumberEl, 0, nutrition.imt, (v) => formatAngka(v, 1), 280);
+  animateNumber(bmrNumberEl, 0, nutrition.bmr, (v) => formatAngka(v, 0), 300);
+  animateNumber(tdeeNumberEl, 0, nutrition.targetCalories, (v) => formatAngka(v, 0), 320);
 }
 
 void initPage();
