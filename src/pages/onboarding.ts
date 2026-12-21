@@ -8,18 +8,15 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
+import { navigateTo, safeStorageSet } from '../lib/storage';
 
 const ONBOARDING_DONE_KEY = 'ngekossehat:onboarding_done:v1';
 const root = document.getElementById('app');
 let currentIndex = 0;
 
 function finishOnboarding(): void {
-  try {
-    window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
-  } catch {
-    // Abaikan bila localStorage tidak tersedia
-  }
-  window.location.href = '/masuk.html';
+  safeStorageSet(ONBOARDING_DONE_KEY, '1', 'local');
+  navigateTo('./masuk.html');
 }
 
 function renderSlide(): void {

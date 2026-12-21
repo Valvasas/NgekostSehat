@@ -123,7 +123,7 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
     ? createEl('a', {
         className:
           'ui-tactile inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50',
-        attrs: { href: '/lokasi.html' },
+        attrs: { href: './lokasi.html' },
         children: [
           createLucideIcon(MapPin, { size: 15 }),
           COPY.actions.whereToBuy,

@@ -3,6 +3,7 @@ import { fetchPendingPlacesCount } from '../api/admin';
 import { getCurrentUser, isDemoFallbackMode, signOut } from '../api/auth';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
+import { navigateTo } from '../lib/storage';
 import { createBottomNav, type NavTabKey } from './bottomNav';
 import { createSiNasiIllustration } from './illustrations';
 
@@ -21,11 +22,11 @@ const SIDEBAR_ITEMS: Array<{
   href: string;
   icon: IconNode;
 }> = [
-  { key: 'beranda', label: 'Beranda & Paket', href: '/beranda.html', icon: House },
-  { key: 'budget', label: 'Dashboard Gizi', href: '/dashboard.html', icon: Wallet },
-  { key: 'lokasi', label: 'Lokasi & Harga Pangan', href: '/lokasi.html', icon: MapPin },
-  { key: 'profil', label: 'Profil Gizi', href: '/profil-gizi.html', icon: User },
-  { key: 'admin', label: 'Panel Admin', href: '/admin.html', icon: ShieldCheck },
+  { key: 'beranda', label: 'Beranda & Paket', href: './beranda.html', icon: House },
+  { key: 'budget', label: 'Dashboard Gizi', href: './dashboard.html', icon: Wallet },
+  { key: 'lokasi', label: 'Lokasi & Harga Pangan', href: './lokasi.html', icon: MapPin },
+  { key: 'profil', label: 'Profil Gizi', href: './profil-gizi.html', icon: User },
+  { key: 'admin', label: 'Panel Admin', href: './admin.html', icon: ShieldCheck },
 ];
 
 /**
@@ -67,13 +68,24 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
     }
   });
 
-  void fetchPendingPlacesCount().then((count) => {
-    if (count > 0) {
-      pendingCounterBadge.textContent = String(count);
-      pendingCounterBadge.className =
-        'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums';
-    }
-  });
+  const refreshPendingBadge = () => {
+    void fetchPendingPlacesCount().then((count) => {
+      if (count > 0) {
+        pendingCounterBadge.textContent = String(count);
+        pendingCounterBadge.className =
+          'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums';
+      } else {
+        pendingCounterBadge.textContent = '';
+        pendingCounterBadge.className =
+          'hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums';
+      }
+    });
+  };
+
+  refreshPendingBadge();
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('ngekossehat:places-updated', refreshPendingBadge);
+  }
 
   const sidebarNav = createEl('nav', {
     className: 'mt-6 flex-1 space-y-1',
@@ -115,7 +127,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
     children: [
       createEl('a', {
         className: 'flex min-h-11 items-center gap-2.5 rounded-xl px-1.5',
-        attrs: { href: '/index.html' },
+        attrs: { href: './index.html' },
         children: [
           createSiNasiIllustration(34),
           createEl('div', {
@@ -149,7 +161,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
                 on: {
                   click: async () => {
                     await signOut();
-                    window.location.href = '/masuk.html';
+                    navigateTo('./masuk.html');
                   },
                 },
               }),
@@ -162,7 +174,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
 
   const mobileBrandLink = createEl('a', {
     className: 'inline-flex min-h-11 items-center gap-2 lg:hidden',
-    attrs: { href: options.backHref ?? '/index.html', 'aria-label': COPY.brand.name },
+    attrs: { href: options.backHref ?? './index.html', 'aria-label': COPY.brand.name },
     children: [createSiNasiIllustration(30)],
   });
 
@@ -202,7 +214,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
                 createEl('a', {
                   className:
                     'ui-tactile hidden min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 sm:inline-flex lg:hidden',
-                  attrs: { href: '/admin.html' },
+                  attrs: { href: './admin.html' },
                   children: [createLucideIcon(ShieldCheck, { size: 15 }), 'Admin'],
                 }),
             ],

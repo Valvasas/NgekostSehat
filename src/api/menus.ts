@@ -1,3 +1,4 @@
+import { safeStorageGet, safeStorageSet } from '../lib/storage';
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
 import type { ApiResult, City, MenuIngredient, MenuItem } from '../types/domain';
@@ -10,22 +11,12 @@ type CityRow = Database['public']['Tables']['cities']['Row'];
 type MenuRow = Database['public']['Tables']['menus']['Row'];
 
 function saveCache<T>(key: string, data: T): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  try {
-    window.localStorage.setItem(key, JSON.stringify(data));
-  } catch {
-    // Abaikan kuota penyimpanan penuh
-  }
+  safeStorageSet(key, JSON.stringify(data), 'local');
 }
 
 function readCache<T>(key: string): T | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = safeStorageGet(key, 'local');
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;

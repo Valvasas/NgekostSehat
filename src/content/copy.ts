@@ -179,12 +179,12 @@ export const COPY = {
   },
 
   nav: {
-    beranda: { label: 'Beranda', href: '/beranda.html' },
-    paket: { label: 'Paket', href: '/beranda.html#paket' },
-    budget: { label: 'Budget', href: '/dashboard.html' },
-    lokasi: { label: 'Lokasi', href: '/lokasi.html' },
-    profil: { label: 'Profil', href: '/profil-gizi.html' },
-    admin: { label: 'Admin', href: '/admin.html' },
+    beranda: { label: 'Beranda', href: './beranda.html' },
+    paket: { label: 'Paket', href: './beranda.html#paket' },
+    budget: { label: 'Budget', href: './dashboard.html' },
+    lokasi: { label: 'Lokasi', href: './lokasi.html' },
+    profil: { label: 'Profil', href: './profil-gizi.html' },
+    admin: { label: 'Admin', href: './admin.html' },
   },
 
   mealSlotLabels: {

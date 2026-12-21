@@ -14,8 +14,9 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
+import { navigateTo } from '../lib/storage';
 import { formatRupiah } from '../lib/format';
-import { loadGuestDraft } from '../lib/guestDraft';
+import { clearGuestDraft, loadGuestDraft } from '../lib/guestDraft';
 import { triggerErrorShake } from '../lib/motion';
 import { ACTIVITY_MULTIPLIERS, calculateDailyBudget } from '../services';
 import type { ActivityLevel, City, NutritionGoal, Sex } from '../types/domain';
@@ -280,6 +281,7 @@ async function initPage(): Promise<void> {
 
   const formEl = createEl('form', {
     className: 'space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-8',
+    attrs: { novalidate: '' },
     on: {
       submit: async (e) => {
         e.preventDefault();
@@ -340,7 +342,8 @@ async function initPage(): Promise<void> {
           return;
         }
 
-        window.location.href = '/hasil.html';
+        clearGuestDraft();
+        navigateTo('./hasil.html');
       },
     },
     children: [
@@ -462,7 +465,7 @@ async function initPage(): Promise<void> {
               createEl('a', {
                 className:
                   'ui-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100',
-                attrs: { href: '/admin.html' },
+                attrs: { href: './admin.html' },
                 children: [
                   createLucideIcon(ShieldCheck, { size: 15, className: 'text-emerald-700' }),
                   'Buka Panel Admin',
@@ -475,7 +478,7 @@ async function initPage(): Promise<void> {
                 fullWidth: true,
                 onClick: async () => {
                   await signOut();
-                  window.location.href = '/masuk.html';
+                  navigateTo('./masuk.html');
                 },
               }),
             ],

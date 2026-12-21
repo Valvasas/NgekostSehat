@@ -1,4 +1,5 @@
 import type { ActivityLevel, NutritionGoal, Sex } from '../types/domain';
+import { safeStorageGet, safeStorageRemove, safeStorageSet } from './storage';
 
 export interface GuestCalculatorDraft {
   sex: Sex;
@@ -13,18 +14,18 @@ export interface GuestCalculatorDraft {
 const DRAFT_KEY = 'ngekossehat:guest_draft:v1';
 
 export function saveGuestDraft(draft: GuestCalculatorDraft): void {
-  try {
-    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // Abaikan bila sessionStorage tidak tersedia
-  }
+  safeStorageSet(DRAFT_KEY, JSON.stringify(draft), 'session');
 }
 
 export function loadGuestDraft(): GuestCalculatorDraft | null {
   try {
-    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    const raw = safeStorageGet(DRAFT_KEY, 'session');
     return raw ? (JSON.parse(raw) as GuestCalculatorDraft) : null;
   } catch {
     return null;
   }
+}
+
+export function clearGuestDraft(): void {
+  safeStorageRemove(DRAFT_KEY, 'session');
 }

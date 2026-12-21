@@ -21,7 +21,7 @@ export interface SessionUser {
 
 /**
  * Mengembalikan `true` bila `.env` Supabase belum diisi sehingga aplikasi berjalan dalam
- * Mode Demo Lokal menggunakan `localStorage` dengan validasi akun nyata.
+ * Mode Demo Lokal menggunakan penyimpanan tangguh (`localStorage` + fallback `window.name`).
  */
 export function isDemoFallbackMode(): boolean {
   return !isSupabaseConfigured();
@@ -30,7 +30,11 @@ export function isDemoFallbackMode(): boolean {
 export async function getCurrentUser(): Promise<ApiResult<SessionUser | null>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: getLocalUser(), error: null };
+    try {
+      return { data: getLocalUser(), error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
+    }
   }
 
   try {
@@ -74,11 +78,15 @@ export async function signInWithEmail(
 
   const client = getSupabaseClient();
   if (!client) {
-    const result = authenticateLocalAccount(cleanEmail, password, rememberMe);
-    if (result.error || !result.user) {
-      return { data: null, error: result.error ?? COPY.errors.invalidCredentials };
+    try {
+      const result = authenticateLocalAccount(cleanEmail, password, rememberMe);
+      if (result.error || !result.user) {
+        return { data: null, error: result.error ?? COPY.errors.invalidCredentials };
+      }
+      return { data: result.user, error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
     }
-    return { data: result.user, error: null };
   }
 
   try {
@@ -125,11 +133,15 @@ export async function signUpWithEmail(
 
   const client = getSupabaseClient();
   if (!client) {
-    const result = registerLocalAccount(cleanEmail, password, displayName);
-    if (result.error || !result.user) {
-      return { data: null, error: result.error ?? COPY.errors.validationGeneric };
+    try {
+      const result = registerLocalAccount(cleanEmail, password, displayName);
+      if (result.error || !result.user) {
+        return { data: null, error: result.error ?? COPY.errors.validationGeneric };
+      }
+      return { data: result.user, error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
     }
-    return { data: result.user, error: null };
   }
 
   try {
@@ -158,12 +170,20 @@ export async function signUpWithEmail(
 export async function signInAsDemoJudge(): Promise<ApiResult<SessionUser>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: seedLocalDemoJudgeSession(), error: null };
+    try {
+      return { data: seedLocalDemoJudgeSession(), error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
+    }
   }
 
   const demoPassword = import.meta.env.VITE_DEMO_USER_PASSWORD?.trim();
   if (!demoPassword) {
-    return { data: seedLocalDemoJudgeSession(), error: null };
+    try {
+      return { data: seedLocalDemoJudgeSession(), error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
+    }
   }
   return signInWithEmail(LOCAL_DEMO_EMAIL, demoPassword, true);
 }
@@ -171,19 +191,31 @@ export async function signInAsDemoJudge(): Promise<ApiResult<SessionUser>> {
 export async function signInAsDemoAdmin(): Promise<ApiResult<SessionUser>> {
   const client = getSupabaseClient();
   if (!client) {
-    return { data: seedLocalAdminSession(), error: null };
+    try {
+      return { data: seedLocalAdminSession(), error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
+    }
   }
 
   const adminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD?.trim();
   if (!adminPassword) {
-    return { data: seedLocalAdminSession(), error: null };
+    try {
+      return { data: seedLocalAdminSession(), error: null };
+    } catch (err) {
+      return { data: null, error: toFriendlyErrorMessage(err) };
+    }
   }
   return signInWithEmail(LOCAL_ADMIN_EMAIL, adminPassword, true);
 }
 
 export async function signOut(): Promise<ApiResult<null>> {
   const client = getSupabaseClient();
-  setLocalUser(null);
+  try {
+    setLocalUser(null);
+  } catch {
+    // Abaikan error penyimpanan saat logout
+  }
 
   if (!client) {
     return { data: null, error: null };

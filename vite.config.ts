@@ -4,10 +4,15 @@ import { defineConfig } from 'vite';
 
 /**
  * Konfigurasi Vite untuk Multi-Page App (MPA) NgekosSehat.
- * Setiap halaman HTML di root proyek didaftarkan eksplisit agar ikut ter-bundle
- * saat `npm run build` dijalankan untuk deploy statis ke Vercel.
+ * `base: './'` memastikan seluruh asset & link relatif tetap aman baik di root maupun subpath proxy.
  */
 export default defineConfig({
+  base: './',
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    allowedHosts: true,
+  },
   plugins: [tailwindcss()],
   build: {
     rollupOptions: {

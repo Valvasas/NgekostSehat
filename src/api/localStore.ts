@@ -1,4 +1,5 @@
 import { toLocalISODate } from '../lib/format';
+import { safeStorageGet, safeStorageRemove, safeStorageSet } from '../lib/storage';
 import type {
   City,
   FoodCommodityCategory,
@@ -1118,12 +1119,8 @@ export const SAMPLE_PLACES: Place[] = [
 ];
 
 function readJSON<T>(key: string, fallback: T, useSession = false): T {
-  if (typeof window === 'undefined') {
-    return fallback;
-  }
   try {
-    const store = useSession ? window.sessionStorage : window.localStorage;
-    const raw = store.getItem(key);
+    const raw = safeStorageGet(key, useSession ? 'session' : 'local');
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -1131,12 +1128,8 @@ function readJSON<T>(key: string, fallback: T, useSession = false): T {
 }
 
 function writeJSON<T>(key: string, value: T, useSession = false): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
   try {
-    const store = useSession ? window.sessionStorage : window.localStorage;
-    store.setItem(key, JSON.stringify(value));
+    safeStorageSet(key, JSON.stringify(value), useSession ? 'session' : 'local');
   } catch {
     // Abaikan kuota storage penuh
   }
@@ -1161,9 +1154,8 @@ export function getLocalUser(): LocalAuthUser | null {
 }
 
 export function setLocalUser(user: LocalAuthUser | null, rememberMe = true): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(STORAGE_KEYS.user);
-  window.sessionStorage.removeItem(STORAGE_KEYS.user);
+  safeStorageRemove(STORAGE_KEYS.user, 'local');
+  safeStorageRemove(STORAGE_KEYS.user, 'session');
   if (!user) return;
   writeJSON(STORAGE_KEYS.user, user, !rememberMe);
 }
@@ -1197,6 +1189,11 @@ export function authenticateLocalAccount(
     role: match.role,
   };
   setLocalUser(sessionUser, rememberMe);
+
+  if (match.id === LOCAL_DEMO_USER_ID && !getLocalProfile(LOCAL_DEMO_USER_ID)) {
+    ensureDemoJudgeDataSeeded();
+  }
+
   return { user: sessionUser, error: null };
 }
 
@@ -1336,6 +1333,12 @@ export function getLocalApprovedPlaces(cityId?: string): Place[] {
   return cityId ? approved.filter((p) => p.cityId === cityId) : approved;
 }
 
+function emitPlacesUpdated(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('ngekossehat:places-updated'));
+  }
+}
+
 export function addLocalPlace(
   userId: string | null,
   input: {
@@ -1363,6 +1366,7 @@ export function addLocalPlace(
     status: input.status ?? 'pending',
   };
   writeJSON(STORAGE_KEYS.places, [...list, entry]);
+  emitPlacesUpdated();
   return entry;
 }
 
@@ -1388,12 +1392,14 @@ export function updateLocalPlaceStatus(placeId: string, status: PlaceStatus): Pl
   const updated: Place = { ...list[idx], status };
   list[idx] = updated;
   writeJSON(STORAGE_KEYS.places, list);
+  emitPlacesUpdated();
   return updated;
 }
 
 export function deleteLocalPlace(placeId: string): void {
   const list = getAllLocalPlacesInternal().filter((p) => p.id !== placeId);
   writeJSON(STORAGE_KEYS.places, list);
+  emitPlacesUpdated();
 }
 
 // ==================== FOOD PRICES (KAB. INDRAMAYU) ====================
@@ -1493,15 +1499,7 @@ export function getFoodCategoryLabel(cat: FoodCommodityCategory): string {
 }
 
 // ==================== DEMO SEED & RESET ====================
-export function seedLocalDemoJudgeSession(): LocalAuthUser {
-  const demoUser: LocalAuthUser = {
-    id: LOCAL_DEMO_USER_ID,
-    email: LOCAL_DEMO_EMAIL,
-    displayName: 'Raka Pratama',
-    role: 'user',
-  };
-  setLocalUser(demoUser, true);
-
+function ensureDemoJudgeDataSeeded(): void {
   saveLocalProfile(LOCAL_DEMO_USER_ID, {
     displayName: 'Raka Pratama',
     role: 'user',
@@ -1579,6 +1577,17 @@ export function seedLocalDemoJudgeSession(): LocalAuthUser {
   }
 
   writeJSON(STORAGE_KEYS.logs, [...existing, ...seededLogs]);
+}
+
+export function seedLocalDemoJudgeSession(): LocalAuthUser {
+  const demoUser: LocalAuthUser = {
+    id: LOCAL_DEMO_USER_ID,
+    email: LOCAL_DEMO_EMAIL,
+    displayName: 'Raka Pratama',
+    role: 'user',
+  };
+  setLocalUser(demoUser, true);
+  ensureDemoJudgeDataSeeded();
   return demoUser;
 }
 
@@ -1594,12 +1603,12 @@ export function seedLocalAdminSession(): LocalAuthUser {
 }
 
 export function resetLocalDemoWorkspace(): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(STORAGE_KEYS.places);
-  window.localStorage.removeItem(STORAGE_KEYS.foodPrices);
-  window.localStorage.removeItem(STORAGE_KEYS.menus);
-  window.localStorage.removeItem(STORAGE_KEYS.logs);
-  window.localStorage.removeItem(STORAGE_KEYS.profiles);
+  safeStorageRemove(STORAGE_KEYS.places, 'local');
+  safeStorageRemove(STORAGE_KEYS.foodPrices, 'local');
+  safeStorageRemove(STORAGE_KEYS.menus, 'local');
+  safeStorageRemove(STORAGE_KEYS.logs, 'local');
+  safeStorageRemove(STORAGE_KEYS.profiles, 'local');
   seedLocalDemoJudgeSession();
   seedLocalAdminSession();
+  emitPlacesUpdated();
 }

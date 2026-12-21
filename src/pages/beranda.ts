@@ -280,7 +280,7 @@ async function initPage(): Promise<void> {
             createEl('a', {
               className:
                 'mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline',
-              attrs: { href: '/lokasi.html#harga-pangan' },
+              attrs: { href: './lokasi.html#harga-pangan' },
               children: [
                 'Lihat tabel patokan harga pasar Kab. Indramayu',
                 createLucideIcon(ArrowRight, { size: 13 }),
@@ -325,7 +325,7 @@ async function initPage(): Promise<void> {
         createEl('a', {
           className:
             'ui-tactile mt-5 flex min-h-11 items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100',
-          attrs: { href: '/lokasi.html' },
+          attrs: { href: './lokasi.html' },
           children: [
             createEl('span', {
               className: 'inline-flex items-center gap-2',
@@ -648,7 +648,7 @@ async function initPage(): Promise<void> {
             createEl('a', {
               className:
                 'inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline',
-              attrs: { href: '/dashboard.html' },
+              attrs: { href: './dashboard.html' },
               children: ['Lihat dashboard', createLucideIcon(ArrowRight, { size: 13 })],
             }),
           ],
@@ -727,6 +727,7 @@ async function initPage(): Promise<void> {
 
     const controlForm = createEl('form', {
       className: 'space-y-3',
+      attrs: { novalidate: '' },
       on: {
         submit: (e) => {
           e.preventDefault();
@@ -1042,7 +1043,7 @@ async function initPage(): Promise<void> {
                       }),
                       createEl('a', {
                         className: 'text-xs font-bold text-emerald-700 hover:underline',
-                        attrs: { href: '/lokasi.html#harga-pangan' },
+                        attrs: { href: './lokasi.html#harga-pangan' },
                         text: 'Lihat 18 bahan',
                       }),
                     ],
@@ -1143,7 +1144,7 @@ async function initPage(): Promise<void> {
               createEl('a', {
                 className:
                   'ui-tactile flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50',
-                attrs: { href: '/profil-gizi.html' },
+                attrs: { href: './profil-gizi.html' },
                 text: 'Sesuaikan budget bulanan di Profil',
               }),
             ],
@@ -1197,7 +1198,7 @@ async function initPage(): Promise<void> {
       headerAction: createEl('a', {
         className:
           'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50',
-        attrs: { href: '/lokasi.html#harga-pangan' },
+        attrs: { href: './lokasi.html#harga-pangan' },
         children: [
           createLucideIcon(MapPin, { size: 15, className: 'text-emerald-700' }),
           'Harga Pangan',

@@ -11,6 +11,7 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
+import { navigateTo } from '../lib/storage';
 import { formatAngka, formatKalori, formatRupiah } from '../lib/format';
 import { animateNumber } from '../lib/motion';
 import {
@@ -40,7 +41,7 @@ async function initPage(): Promise<void> {
       activeTab: 'profil',
       title: 'Status Gizi',
       subtitle: 'Langkah 2/2 · Hasil IMT Kemenkes RI dan alokasi kalori harian',
-      backHref: '/profil-gizi.html',
+      backHref: './profil-gizi.html',
       content: createSkeletonList(3, 'Menghitung hasil status gizi'),
     }),
   ]);
@@ -59,7 +60,7 @@ async function initPage(): Promise<void> {
             'Isi data tubuh dan budget bulananmu dulu biar Si Nasi bisa menghitung kebutuhan gizimu.',
           actionLabel: 'Isi Profil Gizi',
           onAction: () => {
-            window.location.href = '/profil-gizi.html';
+            navigateTo('./profil-gizi.html');
           },
         }),
       }),
@@ -272,7 +273,7 @@ async function initPage(): Promise<void> {
         iconPosition: 'right',
         fullWidth: true,
         onClick: () => {
-          window.location.href = '/beranda.html';
+          navigateTo('./beranda.html');
         },
       }),
       createButton({
@@ -281,7 +282,7 @@ async function initPage(): Promise<void> {
         icon: Pencil,
         fullWidth: true,
         onClick: () => {
-          window.location.href = '/profil-gizi.html';
+          navigateTo('./profil-gizi.html');
         },
       }),
     ],
@@ -303,7 +304,7 @@ async function initPage(): Promise<void> {
       activeTab: 'profil',
       title: 'Status Gizi & Target Harian',
       subtitle: `Langkah 2/2 · Profil ${profile.displayName} di ${cityName}`,
-      backHref: '/profil-gizi.html',
+      backHref: './profil-gizi.html',
       content: grid,
     }),
   ]);

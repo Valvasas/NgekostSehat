@@ -28,7 +28,7 @@ export function createAppHeader(options: AppHeaderOptions): HTMLElement {
       })
     : createEl('a', {
         className: 'inline-flex min-h-11 items-center gap-2',
-        attrs: { href: '/index.html', 'aria-label': COPY.brand.name },
+        attrs: { href: './index.html', 'aria-label': COPY.brand.name },
         children: [
           createSiNasiIllustration(32),
           createEl('span', {

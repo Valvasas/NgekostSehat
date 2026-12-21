@@ -118,7 +118,7 @@ async function initPage(): Promise<void> {
             createEl('a', {
               className:
                 'sketch-press inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-50',
-              attrs: { href: '/masuk.html' },
+              attrs: { href: './masuk.html' },
               text: 'Halaman Masuk',
             }),
           ],
@@ -268,6 +268,7 @@ async function initPage(): Promise<void> {
 
     const form = createEl('form', {
       className: 'space-y-3.5',
+      attrs: { novalidate: '' },
       on: {
         submit: async (e) => {
           e.preventDefault();
@@ -398,6 +399,7 @@ async function initPage(): Promise<void> {
 
     const form = createEl('form', {
       className: 'space-y-3',
+      attrs: { novalidate: '' },
       on: {
         submit: async (e) => {
           e.preventDefault();
@@ -548,6 +550,7 @@ async function initPage(): Promise<void> {
 
     const form = createEl('form', {
       className: 'space-y-3',
+      attrs: { novalidate: '' },
       on: {
         submit: async (e) => {
           e.preventDefault();

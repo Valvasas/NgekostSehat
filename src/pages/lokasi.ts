@@ -145,7 +145,7 @@ async function initPage(): Promise<void> {
           : createEl('a', {
               className:
                 'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100',
-              attrs: { href: '/admin.html' },
+              attrs: { href: './admin.html' },
               children: [
                 createLucideIcon(ShieldCheck, { size: 15, className: 'text-emerald-700' }),
                 'Kelola di Admin',
@@ -658,6 +658,7 @@ async function initPage(): Promise<void> {
 
     const form = createEl('form', {
       className: 'mx-auto max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6',
+      attrs: { novalidate: '' },
       on: {
         submit: async (e) => {
           e.preventDefault();
@@ -832,7 +833,7 @@ async function initPage(): Promise<void> {
             createEl('a', {
               className:
                 'sketch-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800',
-              attrs: { href: '/admin.html' },
+              attrs: { href: './admin.html' },
               children: ['Tinjau di Panel Admin', createLucideIcon(ArrowRight, { size: 15 })],
             }),
           ],

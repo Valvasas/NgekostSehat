@@ -132,4 +132,50 @@ describe('auth & admin — Validasi kredensial nyata dan moderasi lokal', () => 
       expect(verified.data?.verified).toBe(true);
     }
   });
+
+  it('tetap bisa login & menyimpan sesi via window.name saat localStorage/sessionStorage melempar SecurityError (preview iframe)', async () => {
+    const blockedWindow: Record<string, unknown> = { name: '' };
+    Object.defineProperty(blockedWindow, 'localStorage', {
+      get() {
+        throw new Error('SecurityError: Access is denied for this document.');
+      },
+    });
+    Object.defineProperty(blockedWindow, 'sessionStorage', {
+      get() {
+        throw new Error('SecurityError: Access is denied for this document.');
+      },
+    });
+    vi.stubGlobal('window', blockedWindow);
+    vi.resetModules();
+
+    const { signInWithEmail, signInAsDemoJudge, signInAsDemoAdmin, getCurrentUser } =
+      await import('../src/api/auth');
+    const { LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD, getLocalProfile, LOCAL_DEMO_USER_ID } =
+      await import('../src/api/localStore');
+
+    // Manual login dengan kredensial Raka -> sukses & profil default otomatis dibuat
+    const manualRes = await signInWithEmail(LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD, true);
+    expect(manualRes.error).toBeNull();
+    expect(manualRes.data?.email).toBe(LOCAL_DEMO_EMAIL);
+    expect(getLocalProfile(LOCAL_DEMO_USER_ID)?.cityId).toBeTruthy();
+    expect(String(blockedWindow.name)).toContain('__NGEKOSSEHAT_MEM__:');
+
+    // Simulasi pindah halaman MPA (module baru di-reset, hanya window.name yang tersisa)
+    vi.resetModules();
+    const { getCurrentUser: getCurrentUserNextPage } = await import('../src/api/auth');
+    const afterNav = await getCurrentUserNextPage();
+    expect(afterNav.data?.email).toBe(LOCAL_DEMO_EMAIL);
+
+    // Demo Mahasiswa & Demo Admin juga berjalan mulus tanpa exception
+    const judgeRes = await signInAsDemoJudge();
+    expect(judgeRes.error).toBeNull();
+    expect(judgeRes.data?.role).toBe('user');
+
+    const adminRes = await signInAsDemoAdmin();
+    expect(adminRes.error).toBeNull();
+    expect(adminRes.data?.role).toBe('admin');
+
+    const current = await getCurrentUser();
+    expect(current.data?.role).toBe('admin');
+  });
 });

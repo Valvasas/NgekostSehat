@@ -30,6 +30,7 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
+import { navigateTo } from '../lib/storage';
 import { formatAngka, formatKalori, formatRupiah } from '../lib/format';
 import { saveGuestDraft } from '../lib/guestDraft';
 import { animateNumber, initScrollReveals, triggerErrorShake } from '../lib/motion';
@@ -53,7 +54,7 @@ const root = document.getElementById('app');
 function createNavbar(): HTMLElement {
   const brandLink = createEl('a', {
     className: 'inline-flex min-h-11 items-center gap-2',
-    attrs: { href: '/index.html' },
+    attrs: { href: './index.html' },
     children: [
       createSiNasiIllustration(34),
       createEl('span', {
@@ -85,7 +86,7 @@ function createNavbar(): HTMLElement {
       createEl('a', {
         className:
           'ui-tactile inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-slate-100',
-        attrs: { href: '/masuk.html' },
+        attrs: { href: './masuk.html' },
         text: 'Masuk',
       }),
       createButton({
@@ -94,7 +95,7 @@ function createNavbar(): HTMLElement {
         icon: ArrowRight,
         iconPosition: 'right',
         onClick: () => {
-          window.location.href = '/onboarding.html';
+          navigateTo('./onboarding.html');
         },
       }),
     ],
@@ -151,7 +152,7 @@ function createHeroSection(): HTMLElement {
         icon: ArrowRight,
         iconPosition: 'right',
         onClick: () => {
-          window.location.href = '/onboarding.html';
+          navigateTo('./onboarding.html');
         },
       }),
       createButton({
@@ -178,9 +179,13 @@ function createHeroSection(): HTMLElement {
         children: [createLucideIcon(Sparkles, { size: 14 }), 'Demo Raka (Mahasiswa)'],
         on: {
           click: async () => {
-            const res = await signInAsDemoJudge();
-            if (res.data) window.location.href = '/beranda.html';
-            else showToast({ message: res.error ?? COPY.errors.unknown });
+            try {
+              const res = await signInAsDemoJudge();
+              if (res.data) navigateTo('./beranda.html');
+              else showToast({ message: res.error ?? COPY.errors.unknown });
+            } catch {
+              showToast({ message: 'Gagal membuka akun demo. Silakan coba lagi.' });
+            }
           },
         },
       }),
@@ -191,9 +196,13 @@ function createHeroSection(): HTMLElement {
         children: [createLucideIcon(ShieldCheck, { size: 14 }), 'Panel Admin Verifikator'],
         on: {
           click: async () => {
-            const res = await signInAsDemoAdmin();
-            if (res.data) window.location.href = '/admin.html';
-            else showToast({ message: res.error ?? COPY.errors.unknown });
+            try {
+              const res = await signInAsDemoAdmin();
+              if (res.data) navigateTo('./admin.html');
+              else showToast({ message: res.error ?? COPY.errors.unknown });
+            } catch {
+              showToast({ message: 'Gagal membuka panel admin. Silakan coba lagi.' });
+            }
           },
         },
       }),
@@ -441,7 +450,7 @@ function createStoryAndMetricsSection(): HTMLElement {
         icon: ArrowRight,
         iconPosition: 'right',
         onClick: () => {
-          window.location.href = '/onboarding.html';
+          navigateTo('./onboarding.html');
         },
       }),
     ],
@@ -960,6 +969,7 @@ function createSplitTicketCalculator(): HTMLElement {
 
   const ticketForm = createEl('form', {
     className: 'space-y-3.5 p-6 lg:col-span-7',
+    attrs: { novalidate: '' },
     on: {
       submit: (e) => {
         e.preventDefault();
@@ -1102,7 +1112,7 @@ function createSplitTicketCalculator(): HTMLElement {
               goal,
               monthlyBudgetIdr: Number(budgetField.input.value),
             });
-            window.location.href = '/masuk.html?from=kalkulator';
+            navigateTo('./masuk.html?from=kalkulator');
           },
         },
       }),
@@ -1300,7 +1310,7 @@ function createIndramayuPricesSection(): HTMLElement {
             createEl('a', {
               className:
                 'inline-flex min-h-11 items-center gap-1 font-bold text-emerald-700 hover:underline',
-              attrs: { href: '/lokasi.html#harga-pangan' },
+              attrs: { href: './lokasi.html#harga-pangan' },
               children: [
                 'Lihat daftar lengkap 18 komoditas',
                 createLucideIcon(ArrowRight, { size: 15 }),
@@ -1516,7 +1526,7 @@ function createStepsCharactersAndFooter(): HTMLElement {
                 variant: 'secondary',
                 icon: Compass,
                 onClick: () => {
-                  window.location.href = '/lokasi.html';
+                  navigateTo('./lokasi.html');
                 },
               }),
             ],

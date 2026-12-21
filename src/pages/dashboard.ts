@@ -26,6 +26,7 @@ import {
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
+import { navigateTo } from '../lib/storage';
 import { formatKalori, formatRupiah, toLocalISODate } from '../lib/format';
 import { animateNumber } from '../lib/motion';
 import { calculateDailyBudget, calculateNutritionProfile } from '../services';
@@ -213,7 +214,7 @@ async function initPage(): Promise<void> {
             'Lengkapi profil gizi terlebih dahulu untuk memantau target kalori dan budget.',
           actionLabel: 'Isi Profil Gizi',
           onAction: () => {
-            window.location.href = '/profil-gizi.html';
+            navigateTo('./profil-gizi.html');
           },
         }),
       }),
@@ -602,7 +603,7 @@ async function initPage(): Promise<void> {
             createEl('a', {
               className:
                 'inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline',
-              attrs: { href: '/beranda.html' },
+              attrs: { href: './beranda.html' },
               children: ['Atur di Beranda', createLucideIcon(ArrowRight, { size: 13 })],
             }),
           ],
@@ -637,7 +638,7 @@ async function initPage(): Promise<void> {
                   createEl('a', {
                     className:
                       'ui-tactile inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100',
-                    attrs: { href: '/beranda.html#paket' },
+                    attrs: { href: './beranda.html#paket' },
                     text: 'Tandai',
                   }),
                 ],
