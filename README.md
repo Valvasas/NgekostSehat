@@ -1,7 +1,7 @@
 # NgekosSehat — IT Competition 2026 (HIMATIF POLINDRA)
 
-> **Kenyang itu direncanakan, bukan kebetulan.**  
-> Web app perencana gizi dan budget makan anak kost dengan konteks lokal Kabupaten Indramayu.  
+> **Kenyang itu direncanakan, bukan pasrah tanggal tua.**  
+> _Makan bener, dompet nggak meriang._ — Web app perencana gizi dan budget makan anak kost se-Indonesia dengan acuan harga pasar lokal Kabupaten Indramayu.  
 > Repository GitHub: [Valvasas/NgekostSehat](https://github.com/Valvasas/NgekostSehat)
 
 ---
@@ -10,15 +10,18 @@
 
 Aplikasi **NgekosSehat** berjalan penuh end-to-end dengan **Dual-Mode Backend** (otomatis memakai **Supabase** ketika `.env` diisi, dan otomatis jatuh ke **penyimpanan lokal** berbasis `localStorage`/`sessionStorage` saat `.env` belum dikonfigurasi):
 
+- **Identitas Brand, Tone of Voice & 9 Ilustrasi Editorial (`docs/BRAND_IDENTITY.md`):**
+  - Gaya bahasa **jenaka & kasual** khas anak kost se-Indonesia, bebas istilah teknis SRS/lomba di permukaan produk.
+  - **9 ilustrasi editorial hand-drawn** (WebP ringan di `public/illustrations/`) untuk Hero, 4 karakter (_Raka_, _Si Nasi_, _Bu Tini_, _Mi Kriting_), dan 4 bab cerita _30 Hari, 90 Piring_.
 - **9 Halaman Multi-Page App (Vite + TypeScript Strict + Tailwind CSS v4):**
-  - `index.html`: Landing page sesuai Figma Desktop 1440 (Bento Grid `F-01`–`F-05`, 4 kartu cerita washi-tape + kalender robek, Split-Ticket Kalkulator Gizi 30 detik, tabel ringkas harga pangan Indramayu, 4 kartu karakter Gang Mangga, dan animasi presentasi `cubic-bezier(0.23, 1, 0.32, 1)`).
+  - `index.html`: Landing page editorial (Hero Raka & rice cooker, Stigma Flip banner, 4 kartu cerita washi-tape + kalender robek, Bento 5 jurus, Split-Ticket Kalkulator Gizi 30 detik, tabel acuan harga pasar default Kab. Indramayu, 4 kartu karakter, dan animasi presentasi `cubic-bezier(0.23, 1, 0.32, 1)`).
   - `onboarding.html`: 3 slide cerita interaktif dengan dukungan navigasi keyboard (`ArrowLeft`/`ArrowRight`).
   - `masuk.html`: Autentikasi nyata (validasi email terdaftar, password cocok, meter kekuatan sandi, `Ingat sesi saya`, error shake) + akses cepat **Mahasiswa** & **Admin Demo**.
   - `profil-gizi.html` & `hasil.html`: Form profil gizi/kota/budget dengan layout 2 kolom desktop + hasil IMT Kemenkes RI (penanda rentang), BMR, dan TDEE dengan animasi angka (`animateNumber`).
-  - `beranda.html`: Workspace 2 kolom (`AppShell`) untuk racik paket 3x makan, Detail Resep (dengan harga bahan terkalibrasi Indramayu), Ganti Menu, Tandai Dimakan + Toast `Batal`, dan State Budget Terlalu Rendah (Mi Kriting vs Si Nasi + bahan paling ekonomis).
+  - `beranda.html`: Workspace 2 kolom (`AppShell`) untuk racik paket 3× makan, Detail Resep (dengan harga bahan terkalibrasi Indramayu), Ganti Menu, Tandai Dimakan + Toast `Batal`, dan State Mode Kepepet (Mi Kriting vs Si Nasi + bahan paling ekonomis).
   - `dashboard.html`: KPI animasi, grafik **Chart.js** 7 hari dengan **garis Target horizontal putus-putus** (toggle Kalori/Rupiah), checklist 3 slot makan harian, dan modal **Rapor 90 Piring** dengan unduh PNG.
   - `lokasi.html`: Tab terpadu **Warung & Pasar Lokal** (form kontribusi `pending` + konfirmasi Bu Tini) dan **Patokan Harga Pangan Indramayu** (18 komoditas, bisa diakses langsung via `#harga-pangan`).
-  - `admin.html`: **Panel Admin & Verifikasi** dengan _role guard_ (`role = 'admin'`), moderasi warung `pending` → `approved`, CRUD + edit harga bahan pangan Indramayu, verifikasi katalog menu, dan tombol **Reset Data Demo Awal**.
+  - `admin.html`: **Meja Kurasi & Verifikasi** dengan _role guard_ (`role = 'admin'`), moderasi warung `pending` → `approved`, CRUD + edit harga bahan pangan Indramayu, verifikasi katalog menu, dan tombol **Reset Data Demo Awal**.
 - **Audit Anti-Slop (`docs/ANTI_SLOP_AUDIT.md`):**
   - Menghilangkan klise AI slop (accent warna 1 kata pada H1, emoji/glyph panah/bintang mentah sebagai ikon, spam badge di setiap kartu, header pill redundan).
   - Tipografi dibatasi tepat 2 keluarga lokal via `@fontsource` (`Plus Jakarta Sans Variable` + `Caveat 700`) dengan `tabular-nums`.

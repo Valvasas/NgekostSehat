@@ -358,21 +358,21 @@ async function initPage(): Promise<void> {
 
     const contributeCta = createEl('section', {
       className:
-        'sketch-card-amber flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
+        'sketch-card-amber editorial-dots flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
       children: [
         createEl('div', {
-          className: 'flex items-center gap-3',
+          className: 'flex items-center gap-3.5',
           children: [
-            createBuTiniAvatar(50),
+            createBuTiniAvatar(60),
             createEl('div', {
               children: [
                 createEl('h3', {
                   className: 'text-sm font-extrabold text-slate-900',
-                  text: 'Tahu warung murah atau pasar lain di dekat kampus?',
+                  text: 'Nemu warteg porsi barokah atau pasar murah dekat kostmu?',
                 }),
                 createEl('p', {
                   className: 'text-xs text-slate-700',
-                  text: 'Usulanmu masuk antrean cek admin sebelum tampil berstatus Terverifikasi.',
+                  text: 'Usulanmu masuk meja kurasi dulu biar tampil jujur dan terverifikasi buat semua anak kost.',
                 }),
               ],
             }),
@@ -861,7 +861,7 @@ async function initPage(): Promise<void> {
     createAppShell({
       activeTab: 'lokasi',
       title: 'Lokasi & Harga Pangan',
-      subtitle: 'Direktori warung terverifikasi dan patokan harga bahan pangan Kabupaten Indramayu',
+      subtitle: 'Radar warteg jujur dekat kampus & patokan harga pasar nyata (acuan Indramayu)',
       content: container,
     }),
   ]);

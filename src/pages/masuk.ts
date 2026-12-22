@@ -18,7 +18,8 @@ import {
   createAppHeader,
   createButton,
   createInputField,
-  createSiNasiIllustration,
+  createLoginSceneIllustration,
+  createSiNasiLogoSvg,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
@@ -122,7 +123,7 @@ function renderPage(): void {
     children: [
       createEl('button', {
         className:
-          'ui-tactile min-h-11 rounded-full text-sm font-bold cursor-pointer ' +
+          'ui-tactile min-h-10 rounded-full text-sm font-bold cursor-pointer ' +
           (mode === 'login'
             ? 'bg-emerald-700 text-white shadow-sm'
             : 'text-slate-600 hover:text-slate-900'),
@@ -137,7 +138,7 @@ function renderPage(): void {
       }),
       createEl('button', {
         className:
-          'ui-tactile min-h-11 rounded-full text-sm font-bold cursor-pointer ' +
+          'ui-tactile min-h-10 rounded-full text-sm font-bold cursor-pointer ' +
           (mode === 'register'
             ? 'bg-emerald-700 text-white shadow-sm'
             : 'text-slate-600 hover:text-slate-900'),
@@ -212,7 +213,7 @@ function renderPage(): void {
 
   const togglePasswordBtn = createEl('button', {
     className:
-      'ui-tactile inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer',
+      'ui-tactile inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer',
     attrs: { type: 'button' },
     children: [
       createLucideIcon(showPassword ? EyeOff : Eye, { size: 15 }),
@@ -258,7 +259,7 @@ function renderPage(): void {
   submitBtn.id = 'auth-submit-btn';
 
   const formCard = createEl('form', {
-    className: 'mt-5 space-y-4',
+    className: 'mt-4 space-y-3.5',
     attrs: { novalidate: '' },
     on: {
       submit: async (e) => {
@@ -392,7 +393,7 @@ function renderPage(): void {
   });
 
   const judgePanel = createEl('section', {
-    className: 'sketch-card-amber mt-6 space-y-3 rounded-2xl bg-amber-50 p-4',
+    className: 'sketch-card-amber mt-4 space-y-2.5 rounded-2xl bg-amber-50 p-3.5',
     children: [
       createEl('div', {
         className: 'flex items-center gap-2 text-xs font-bold text-amber-900',
@@ -403,7 +404,7 @@ function renderPage(): void {
         text: COPY.auth.judgeBoxDesc,
       }),
       createEl('div', {
-        className: 'space-y-2',
+        className: 'space-y-1.5',
         children: [
           renderCredentialRow('Akun Mahasiswa (Raka)', LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD),
           renderCredentialRow('Akun Admin Verifikator', LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD),
@@ -418,13 +419,13 @@ function renderPage(): void {
 
   const desktopBrandPanel = createEl('aside', {
     className:
-      'hidden lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:bg-slate-900 lg:p-10 lg:text-white',
+      'hidden lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:rounded-3xl lg:bg-slate-900 lg:p-8 lg:text-white',
     children: [
       createEl('a', {
         className: 'inline-flex items-center gap-2.5',
         attrs: { href: './index.html' },
         children: [
-          createSiNasiIllustration(40),
+          createSiNasiLogoSvg(38),
           createEl('span', {
             className: 'text-xl font-extrabold tracking-tight',
             text: COPY.brand.name,
@@ -432,53 +433,62 @@ function renderPage(): void {
         ],
       }),
       createEl('div', {
+        className: 'space-y-5',
         children: [
-          createEl('p', {
-            className: 'font-hand text-3xl text-amber-400',
-            text: '“Kenyang itu direncanakan.”',
-          }),
-          createEl('h2', {
-            className: 'mt-2 text-3xl font-extrabold leading-tight tracking-tight',
-            text: 'Satu akun untuk gizi, budget harian, dan patokan harga pasar Indramayu.',
-          }),
-          createEl('ul', {
-            className: 'mt-6 space-y-3 text-sm text-slate-300',
+          createLoginSceneIllustration(),
+          createEl('div', {
             children: [
-              'Validasi login & registrasi akun nyata dengan manajemen peran user/admin',
-              'Sinkronisasi otomatis ke Supabase Postgres + RLS saat .env aktif',
-              '18 komoditas patokan harga pasar wilayah Kab. Indramayu siap diverifikasi',
-            ].map((item) =>
-              createEl('li', {
-                className: 'flex items-start gap-2.5',
-                children: [
-                  createLucideIcon(Check, { size: 17, className: 'mt-0.5 text-emerald-400' }),
-                  item,
-                ],
+              createEl('p', {
+                className: 'font-hand text-3xl leading-none text-amber-400',
+                text: '“Kenyang itu direncanakan.”',
               }),
-            ),
+              createEl('h2', {
+                className: 'mt-2 text-2xl font-extrabold leading-tight tracking-tight',
+                text: 'Biar tanggal 28 rasanya tetap kayak tanggal 1.',
+              }),
+              createEl('ul', {
+                className: 'mt-4 space-y-2.5 text-sm text-slate-300',
+                children: [
+                  'Jurnal 90 piring & sisa budget tersimpan rapi dalam satu akun',
+                  'Rekomendasi 3× makan menyesuaikan isi dompet dan target kalorimu',
+                  'Acuan harga pasar nyata (default Kab. Indramayu) yang ikut indeks kota',
+                ].map((item) =>
+                  createEl('li', {
+                    className: 'flex items-start gap-2.5',
+                    children: [
+                      createLucideIcon(Check, {
+                        size: 16,
+                        className: 'mt-0.5 shrink-0 text-emerald-400',
+                      }),
+                      item,
+                    ],
+                  }),
+                ),
+              }),
+            ],
           }),
         ],
       }),
       createEl('p', {
-        className: 'text-xs text-slate-400',
+        className: 'border-t border-slate-800 pt-4 text-xs leading-relaxed text-slate-400',
         text: isDemoFallbackMode()
-          ? 'Mode autentikasi lokal aktif — akun baru tersimpan aman di perangkat ini.'
-          : 'Terhubung ke Supabase Auth.',
+          ? 'Mode penyimpanan perangkat aktif — akun dan catatan makanmu langsung tersimpan aman di browser ini.'
+          : 'Akun tersinkronisasi aman ke cloud.',
       }),
     ],
   });
 
   const authColumn = createEl('div', {
     className:
-      'mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 lg:max-w-none',
+      'mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 lg:max-w-none',
     children: [
       tabBar,
       createEl('div', {
-        className: 'mt-5',
+        className: 'mt-4',
         children: [
           createEl('h1', {
             className: 'text-2xl font-extrabold tracking-tight text-slate-900',
-            text: mode === 'login' ? COPY.auth.title : 'Buat akun baru',
+            text: mode === 'login' ? COPY.auth.title : 'Bikin akun kost baru',
           }),
           createEl('p', {
             className: 'mt-1 text-xs leading-relaxed text-slate-600',
@@ -489,11 +499,11 @@ function renderPage(): void {
       formCard,
       judgePanel,
       createEl('div', {
-        className: 'mt-4 text-center',
+        className: 'mt-2 text-center',
         children: [
           createEl('a', {
             className:
-              'inline-flex min-h-11 items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700',
+              'inline-flex min-h-9 items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700',
             attrs: { href: './index.html' },
             children: ['Kembali ke beranda utama', createLucideIcon(ArrowRight, { size: 14 })],
           }),
@@ -504,7 +514,7 @@ function renderPage(): void {
 
   const pageWrap = createEl('div', {
     className:
-      'mx-auto grid max-w-5xl gap-8 px-4 py-8 lg:min-h-screen lg:grid-cols-2 lg:items-center lg:px-6',
+      'mx-auto grid max-w-5xl gap-7 px-4 py-6 lg:min-h-screen lg:grid-cols-2 lg:items-center lg:px-6',
     children: [desktopBrandPanel, authColumn],
   });
 

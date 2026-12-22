@@ -163,11 +163,11 @@ function downloadRaporPng(stats: {
 
   ctx.fillStyle = '#A7F3D0';
   ctx.font = 'italic 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('“Kenyang itu direncanakan, bukan kebetulan.”', 56, 760);
+  ctx.fillText('“Kenyang itu direncanakan, bukan pasrah tanggal tua.”', 56, 760);
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('#NgekosSehat · IT Competition 2026', 56, 880);
+  ctx.fillText('#NgekosSehat · Lulus Tanggal Tua', 56, 880);
 
   const link = document.createElement('a');
   link.download = 'rapor-90-piring-ngekossehat.png';
@@ -447,7 +447,7 @@ async function initPage(): Promise<void> {
                   text: 'SISA BUDGET 30 HARI',
                 }),
                 createBadge(
-                  monthlySpent <= (profile?.monthlyBudgetIdr ?? 0) ? 'On track' : 'Lewat batas',
+                  monthlySpent <= (profile?.monthlyBudgetIdr ?? 0) ? 'Dompet aman' : 'Agak ngebut',
                   monthlySpent <= (profile?.monthlyBudgetIdr ?? 0) ? 'emerald' : 'red',
                 ),
               ],
@@ -778,7 +778,7 @@ async function initPage(): Promise<void> {
     createAppShell({
       activeTab: 'budget',
       title: 'Dashboard Budget & Gizi',
-      subtitle: 'Rekap real-time 7 hari dan 30 hari dari jurnal makan harianmu',
+      subtitle: 'Pantau sisa uang makan & tren kalori 7 hari biar saldo nggak kaget di akhir bulan',
       headerAction: createButton({
         label: 'Buka Rapor 90 Piring',
         variant: 'accent',

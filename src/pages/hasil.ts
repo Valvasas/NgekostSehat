@@ -151,8 +151,8 @@ async function initPage(): Promise<void> {
         text: COPY.imtDescriptions[nutrition.imtCategory],
       }),
       createEl('p', {
-        className: 'mt-2 font-hand text-2xl text-emerald-700',
-        text: 'data siap jadi panduan makan harianmu!',
+        className: 'mt-2 font-hand text-2xl font-bold text-emerald-700',
+        text: 'beres! sekarang tinggal racik 3 piring harianmu',
       }),
     ],
   });

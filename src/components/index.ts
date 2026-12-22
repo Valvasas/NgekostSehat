@@ -7,13 +7,18 @@ export { createEmptyState, type EmptyStateOptions } from './emptyState';
 export { createAppHeader, type AppHeaderOptions } from './header';
 export {
   createBuTiniAvatar,
+  createCharacterIllustration,
   createCurvedStepArrowSvg,
+  createEditorialImage,
+  createLoginSceneIllustration,
   createLulusTanggalTuaStamp,
   createMiKritingIllustration,
   createRakaHeroIllustration,
   createSiNasiIllustration,
+  createSiNasiLogoSvg,
   createSketchUnderlineSvg,
   createStorySceneSvg,
+  type CharacterKey,
 } from './illustrations';
 export { createInputField, type InputFieldHandle, type InputFieldOptions } from './input';
 export { createMealCard, type MealCardOptions } from './mealCard';

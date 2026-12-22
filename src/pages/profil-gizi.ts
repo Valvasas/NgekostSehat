@@ -418,15 +418,15 @@ async function initPage(): Promise<void> {
                 children: [
                   createEl('h2', {
                     className: 'text-xl font-extrabold text-slate-900',
-                    text: 'Kenalan dulu, yuk!',
+                    text: 'Kenalan bentar, yuk!',
                   }),
                   createEl('p', {
                     className: 'mt-1 text-xs leading-relaxed text-slate-600',
-                    text: 'Data disimpan privat untuk menghitung IMT (Kemenkes RI) dan target energi Mifflin-St Jeor.',
+                    text: 'Biar nggak asal nebak porsi, isi data tubuh & jatah makanmu dulu. Tenang, ini disimpan privat.',
                   }),
                 ],
               }),
-              createSiNasiIllustration(58),
+              createSiNasiIllustration(68),
             ],
           }),
           createEl('div', {

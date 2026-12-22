@@ -69,8 +69,8 @@ async function initPage(): Promise<void> {
   replaceContent(root, [
     createAppShell({
       activeTab: 'admin',
-      title: 'Panel Admin & Verifikasi',
-      subtitle: 'Moderasi warung komunitas, harga bahan pangan Indramayu, dan katalog menu',
+      title: 'Meja Kurasi & Verifikasi',
+      subtitle: 'Jaga info warteg & patokan harga pasar tetap jujur buat anak kost',
       content: createSkeletonList(3, 'Memeriksa akses admin'),
     }),
   ]);

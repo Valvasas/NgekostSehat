@@ -5,7 +5,7 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
 import { navigateTo } from '../lib/storage';
 import { createBottomNav, type NavTabKey } from './bottomNav';
-import { createSiNasiIllustration } from './illustrations';
+import { createSiNasiLogoSvg } from './illustrations';
 
 export interface AppShellOptions {
   activeTab: NavTabKey;
@@ -46,7 +46,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
   });
   const userRoleEl = createEl('p', {
     className: 'truncate text-[11px] text-slate-500',
-    text: isDemoFallbackMode() ? 'Penyimpanan lokal aktif' : 'Terhubung Supabase',
+    text: isDemoFallbackMode() ? 'Penyimpanan perangkat aktif' : 'Tersinkron ke cloud',
   });
   const userInitialEl = createEl('span', {
     className:
@@ -60,7 +60,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
       const display = user.displayName || user.email;
       userNameEl.textContent = display;
       userInitialEl.textContent = display.charAt(0).toUpperCase();
-      const roleLabel = user.role === 'admin' ? 'Admin Verifikator' : 'Mahasiswa Kost';
+      const roleLabel = user.role === 'admin' ? 'Admin Verifikator' : 'Anak Kost';
       userRoleEl.textContent = isDemoFallbackMode() ? `${roleLabel} · Lokal` : roleLabel;
     } else {
       userNameEl.textContent = 'Belum masuk';
@@ -129,7 +129,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
         className: 'flex min-h-11 items-center gap-2.5 rounded-xl px-1.5',
         attrs: { href: './index.html' },
         children: [
-          createSiNasiIllustration(34),
+          createSiNasiLogoSvg(34),
           createEl('div', {
             children: [
               createEl('p', {
@@ -138,7 +138,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
               }),
               createEl('p', {
                 className: 'text-[11px] font-medium text-slate-500',
-                text: 'Indramayu · Edisi 2026',
+                text: 'Kawan Sepiring · Acuan Indramayu',
               }),
             ],
           }),
@@ -175,7 +175,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
   const mobileBrandLink = createEl('a', {
     className: 'inline-flex min-h-11 items-center gap-2 lg:hidden',
     attrs: { href: options.backHref ?? './index.html', 'aria-label': COPY.brand.name },
-    children: [createSiNasiIllustration(30)],
+    children: [createSiNasiLogoSvg(30)],
   });
 
   const pageHeader = createEl('header', {

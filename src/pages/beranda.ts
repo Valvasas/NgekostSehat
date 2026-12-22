@@ -616,6 +616,13 @@ async function initPage(): Promise<void> {
         ? Math.round(recentLogs.reduce((sum, l) => sum + l.kcal, 0) / uniqueDayCount)
         : 0;
 
+    const siNasiLine =
+      currentPlan.status === 'budget_too_low'
+        ? COPY.characters.siNasi.lowBudgetWarning
+        : todayLogs.length >= 3
+          ? COPY.characters.siNasi.allDoneGreeting
+          : COPY.characters.siNasi.greeting;
+
     const greetingCard = createEl('section', {
       className: 'sketch-card-emerald rounded-2xl bg-white p-4',
       children: [
@@ -630,11 +637,11 @@ async function initPage(): Promise<void> {
                 }),
                 createEl('p', {
                   className: 'mt-0.5 text-xs leading-relaxed text-slate-600',
-                  text: COPY.characters.siNasi.greeting,
+                  text: siNasiLine,
                 }),
               ],
             }),
-            createSiNasiIllustration(56),
+            createSiNasiIllustration(64),
           ],
         }),
         createEl('div', {
@@ -671,7 +678,7 @@ async function initPage(): Promise<void> {
     const presetChips = createEl('div', {
       className: 'mt-2 flex flex-wrap gap-1.5',
       children: [
-        { val: 8000, label: '8rb (uji mepet)' },
+        { val: 8000, label: '8rb (mode kepepet)' },
         { val: 15000, label: '15rb' },
         { val: 20000, label: '20rb' },
         { val: 25000, label: '25rb' },
@@ -995,7 +1002,7 @@ async function initPage(): Promise<void> {
               createEl('div', {
                 className: 'flex items-center gap-3 rounded-xl bg-amber-50 p-3',
                 children: [
-                  createMiKritingIllustration(48),
+                  createMiKritingIllustration(62),
                   createEl('div', {
                     children: [
                       createEl('p', {
@@ -1003,7 +1010,7 @@ async function initPage(): Promise<void> {
                         text: COPY.characters.miKriting.name,
                       }),
                       createEl('p', {
-                        className: 'text-xs text-slate-800',
+                        className: 'text-xs leading-snug text-slate-800',
                         text: `“${COPY.characters.miKriting.temptation}”`,
                       }),
                     ],
@@ -1013,7 +1020,7 @@ async function initPage(): Promise<void> {
               createEl('div', {
                 className: 'flex items-center gap-3 rounded-xl bg-emerald-50 p-3',
                 children: [
-                  createSiNasiIllustration(48),
+                  createSiNasiIllustration(62),
                   createEl('div', {
                     children: [
                       createEl('p', {
@@ -1021,8 +1028,8 @@ async function initPage(): Promise<void> {
                         text: COPY.characters.siNasi.name,
                       }),
                       createEl('p', {
-                        className: 'text-xs text-slate-800',
-                        text: '“Tunggu! Pilih opsi pemulihan atau masak sendiri pakai bahan hemat di bawah.”',
+                        className: 'text-xs leading-snug text-slate-800',
+                        text: '“Eits, tahan dulu! Naikkan sedikit atau aktifkan mode Masak Sendiri pakai bahan hemat di bawah.”',
                       }),
                     ],
                   }),

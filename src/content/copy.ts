@@ -7,77 +7,94 @@ import type {
 } from '../types/domain';
 
 /**
- * Pusat seluruh teks UI, cerita karakter Gang Mangga, label status, dan pesan error ramah pengguna.
- * Dibersihkan dari seluruh simbol panah/bintang teks mentah (`→`, `★`) sesuai panduan Anti-Slop:
- * ikon selalu dirender memakai vektor Lucide dengan ketebalan garis seragam.
+ * Pusat identitas teks, gaya bahasa, cerita 30 hari / 90 piring, karakter, dan pesan ramah NgekosSehat.
+ * Tone of voice: jenaka, kasual, hangat ala tongkrongan anak kost se-Indonesia — tanpa menggurui
+ * dan tanpa istilah teknis SRS/lomba di permukaan produk.
  */
 export const COPY = {
   brand: {
     name: 'NgekosSehat',
-    tagline: 'Kenyang itu direncanakan, bukan kebetulan.',
-    subTagline: 'Makan sehat, dompet tetap selamat.',
+    tagline: 'Kenyang itu direncanakan, bukan pasrah tanggal tua.',
+    subTagline: 'Makan bener, dompet nggak meriang.',
     locationDefault: 'Indramayu',
     disclaimer:
-      'Dihitung memakai standar IMT Kemenkes RI dan persamaan Mifflin-St Jeor. Bukan diagnosis medis — konsultasikan ke tenaga kesehatan bila perlu.',
+      'Dihitung memakai standar IMT Kemenkes RI dan rumus Mifflin-St Jeor. Bukan diagnosis medis — kalau ada keluhan kesehatan, tetap konsultasi ke tenaga medis ya.',
     dataSourceNotice:
-      'Patokan harga bahan pangan mengacu pantauan pasar wilayah Kab. Indramayu (Kertasemaya, Terisi, Krangkeng, Lohbener, Jatibarang, Karangampel). Menu bertanda sampel masih menunggu survei lanjutan tim.',
+      'Patokan harga bahan pangan saat ini memakai pantauan pasar lokal Kab. Indramayu sebagai acuan default (×1) dan otomatis menyesuaikan indeks kota lain seperti Bandung (×1.1) dan Jakarta (×1.3). Menu bertanda sampel masih menunggu survei lapangan lanjutan.',
   },
 
   characters: {
     raka: {
       name: 'Raka',
-      tag: 'Itu kamu!',
+      tag: 'Relate banget',
       role: 'Si anak rantau',
-      bio: 'Mahasiswa semester 1 yang baru ngekos di Gang Mangga. Semangat kuliah, tapi sering telat makan saat kejar tugas.',
-      quote: 'Nanti aja deh makannya... eh, udah jam 3.',
+      bio: 'Pejuang deadline yang hobi bilang “bentar lagi makan”, tapi sadar-sadar jam 3 sore lambungnya cuma diisi es kopi susu.',
+      quote: 'Bentar lagi makan deh… eh, tau-tau udah magrib dan baru minum kopi.',
     },
     siNasi: {
       name: 'Si Nasi',
       tag: 'Suara aplikasi',
       role: 'Kawan sepiring',
-      bio: 'Mangkok nasi hangat yang peduli. Membagi budget otomatis biar dompet dan gizi seimbang.',
-      greeting: 'Udah makan belum? Sisa budget-mu masih cukup kok.',
-      lowBudgetWarning: 'Budget-nya mepet banget nih. Belum cukup buat 3x makan bergizi.',
+      bio: 'Mangkok nasi hangat yang paling bawel soal porsi dan saldo. Biar isi dompet dan isi piring sama-sama waras.',
+      quote: 'Udah makan bener belum? Sisa budget hari ini masih aman kok, nggak usah panik.',
+      greeting: 'Udah makan bener belum? Sisa budget hari ini masih aman kok, nggak usah panik.',
+      lowBudgetWarning:
+        'Waduh, budget lagi tipis banget nih. Belum cukup buat 3× makan bener — yuk cari akal bareng.',
+      allDoneGreeting:
+        'Keren! Tiga piring hari ini udah beres semua. Perut aman, dompet nggak meriang.',
     },
     buTini: {
       name: 'Bu Tini',
-      tag: 'UMKM lokal',
-      role: 'Ibu warung',
-      bio: 'Pemilik warteg ramah mahasiswa dekat kampus. Mewakili warung lokal dan harga pasar Indramayu.',
-      greeting: 'Makan dulu, Nak. Lauknya masih banyak.',
+      tag: 'Penyelamat perut',
+      role: 'Ibu warteg andalan',
+      bio: 'Simbol semua ibu warteg baik hati di dekat kampus yang porsinya nggak pelit dan harganya masih masuk akal anak kost.',
+      quote: 'Makan dulu, Nak. Nasi tambah gratis asal jangan skip sayur.',
+      greeting: 'Makan dulu, Nak. Nasi tambah gratis asal jangan skip sayur.',
       thanksContribution:
-        'Makasih infonya ya, Nak! Adik tingkatmu pasti kebantu nyari makan murah.',
+        'Makasih infonya ya, Nak! Anak kost lain pasti kebantu nemu warung jujur kayak gini.',
     },
     miKriting: {
       name: 'Mi Kriting',
       tag: 'Bukan musuh',
-      role: 'Penggoda tanggal tua',
-      bio: 'Tidak pernah dijadikan bahan ejekan. Ia pilihan, bukan pelarian — maksimal 2x seminggu dengan telur atau sayur.',
-      temptation: 'Udah, aku aja. Lima menit kelar.',
-      rule: 'Mi instan boleh — asal pilihan, bukan pelarian.',
+      role: 'Godaan jam 11 malam',
+      bio: 'Tidak pernah dimusuhi. Ia teman begadang yang sah — asal lagi pengen (maks. 2× seminggu pakai telur atau sayur), bukan karena kepepet.',
+      quote: 'Udah, seduh aku aja. Lima menit kelar, wangi se-lorong kost!',
+      temptation: 'Udah, seduh aku aja. Lima menit kelar, wangi se-lorong kost!',
+      rule: 'Mi instan boleh — asal lagi pengen (maks. 2×/minggu), bukan karena kepepet.',
     },
   },
 
   landing: {
-    heroOverline: 'IT Competition 2026 · Perencana gizi anak kost',
-    heroTitleLine1: 'Makan sehat,',
-    heroTitleLine2: 'dompet tetap selamat.',
+    heroOverline: 'Teman sepiring anak rantau se-Indonesia',
+    heroTitleLine1: 'Makan bener,',
+    heroTitleLine2: 'dompet nggak meriang.',
     heroDesc:
-      'NgekosSehat meracik paket makan pagi, siang, dan malam yang pas dengan budget harian dan kebutuhan kalorimu — memakai patokan harga pasar lokal Kabupaten Indramayu.',
+      'Di rumah ada Ibu yang nanya “udah makan belum?”. Di kost, sadar-sadar jam 3 sore perut cuma diisi kopi. NgekosSehat racikin paket 3× makan bergizi sesuai budget harianmu — pakai acuan harga pasar nyata biar tanggal 28 rasanya tetap kayak tanggal 1.',
     heroPrimaryCta: 'Racik paket gratis',
-    heroSecondaryCta: 'Coba kalkulator 30 detik',
-    stigmaStrike: 'Katanya, anak kost itu mi instan di tanggal tua.',
-    stigmaFlip: 'Kata kami: jago ngatur piring.',
-    stigmaHand: 'dari tanggal muda sampai tanggal tua — tanpa harus makan seadanya.',
+    heroSecondaryCta: 'Cek gizi 30 detik',
+    heroBubble:
+      'Budget Rp25rb hari ini? Santai — dapat 3 piring beneran, masih balik Rp1.000 buat parkir.',
+    stigmaStrike: 'Katanya, anak kost tanggal 20 ke atas ya akrab sama mi instan.',
+    stigmaFlip: 'Kata kami: jago ngatur piring sampai akhir bulan.',
+    stigmaHand: 'boleh kok nyeruput mi, asal lagi pengen — bukan karena kepepet.',
     metrics: [
-      { value: '25 · 40 · 35%', label: 'Alokasi budget sarapan, siang, dan malam otomatis' },
-      { value: '33 menu · 18 bahan', label: 'Katalog menu dan patokan harga pasar Kab. Indramayu' },
-      { value: 'Rp14–50rb', label: 'Rentang budget harian fleksibel untuk mahasiswa' },
-      { value: 'Maks. 5 langkah', label: 'Resep praktis cukup rice cooker atau kompor kost' },
+      {
+        value: '25 · 40 · 35%',
+        label: 'Jatah sarapan, siang, dan malam dibagi otomatis tanpa pusing',
+      },
+      {
+        value: '33 menu · 18 bahan',
+        label: 'Pilihan lauk kost dengan acuan harga eceran pasar nyata',
+      },
+      { value: 'Rp14–50rb', label: 'Fleksibel ngikutin tebal-tipisnya kiriman tiap hari' },
+      {
+        value: 'Maks. 5 langkah',
+        label: 'Resep anti-ribet, cukup modal rice cooker atau kompor kost',
+      },
     ],
-    storyTitle: '30 hari, 90 piring, satu anak rantau.',
+    storyTitle: '30 hari, 90 piring, drama satu anak rantau.',
     storySubtitle:
-      'Raka baru ngekos di Gang Mangga, Lohbener. Ini bulan pertamanya ngatur makan sendiri — dan tiap babnya adalah satu fitur NgekosSehat.',
+      'Kenalan sama Raka di bulan pertamanya ngekos. Dari euforia kiriman baru turun sampai godaan mi jam 11 malam — tiap babnya adalah jurus NgekosSehat.',
     chapters: [
       {
         chapter: 1 as const,
@@ -86,8 +103,8 @@ export const COPY = {
         day: '1',
         weekday: 'Sen',
         title: 'Tanggal Muda',
-        desc: 'Saldo penuh, jajan tiap hari. Si Nasi muncul: “Dompetmu penuh, tapi piringmu kosong gizi.”',
-        tag: 'F-01 Profil gizi',
+        desc: 'Kiriman baru mendarat, kopi susu tiap sore. Si Nasi melotot dari balik buku: “Saldo penuh, tapi gizimu kosong nih.”',
+        tag: 'Cek Gizi',
       },
       {
         chapter: 2 as const,
@@ -96,8 +113,8 @@ export const COPY = {
         day: '10',
         weekday: 'Rab',
         title: 'Tiga Piring',
-        desc: 'Rp25rb dibagi tiga: sarapan, siang, malam. Raka belajar bikin telur dadar pertamanya.',
-        tag: 'F-02 & F-03 Paket + resep',
+        desc: 'Rp25rb dibagi tiga: pagi, siang, malam. Raka lulus ujian perdana masak telur dadar tanpa gosong.',
+        tag: 'Racik 3 Piring',
       },
       {
         chapter: 3 as const,
@@ -106,8 +123,8 @@ export const COPY = {
         day: '28',
         weekday: 'Sab',
         title: 'Tanggal Tua',
-        desc: 'Mi Kriting ngetuk pintu. Dashboard bilang: sisa budget masih aman sampai kiriman datang.',
-        tag: 'F-04 Dashboard',
+        desc: 'Mi Kriting ngikik dari ujung meja. Untung dashboard ngingetin sisa budget masih aman sampai awal bulan.',
+        tag: 'Rem Tanggal Tua',
       },
       {
         chapter: 4 as const,
@@ -115,34 +132,34 @@ export const COPY = {
         month: 'NOV',
         day: '30',
         weekday: 'Sen',
-        title: 'Warung Bu Tini',
-        desc: 'Raka nemu warteg hemat, lalu menandainya supaya adik tingkat ikut terbantu.',
-        tag: 'F-05 Kontribusi & harga',
+        title: 'Warteg Bu Tini',
+        desc: 'Nemu warteg jujur yang sayurnya seger dan nasinya nggak pelit. Langsung ditandain biar sekost ikut kenyang.',
+        tag: 'Radar Warteg',
       },
     ],
-    bentoTitle: 'Lima fitur, satu tujuan: kenyang & sehat',
+    bentoTitle: 'Lima jurus biar kenyang terus sampai kiriman turun',
     bentoSubtitle:
-      'Semua dibatasi ke modul inti agar stabil dan siap didemokan penuh — dari hitung gizi sampai moderasi harga pangan.',
-    calcTitle: 'Cek status gizimu dalam 30 detik',
+      'Dari hitung kebutuhan kalori, racik menu 3× makan, sampai cari warteg jujur dekat kampus — semua di satu meja biar hidup kost nggak drama.',
+    calcTitle: 'Cek badan & jatah piringmu dalam 30 detik',
     calcSubtitle:
-      'Hitung IMT (standar Kemenkes RI) dan kebutuhan kalori harian (rumus Mifflin-St Jeor) tanpa bikin akun. Lanjut racik paket? Baru simpan hasilnya.',
-    calcHandNote: 'data kamu nggak disimpan sebelum daftar',
-    stepsTitle: 'Tiga langkah, tiap hari',
+      'Hitung IMT (Kemenkes RI) dan target kalori harian (Mifflin-St Jeor) tanpa bikin akun. Mau langsung diracikin menu? Baru deh simpan hasilnya.',
+    calcHandNote: 'tenang, datamu belum disimpan sebelum daftar kok',
+    stepsTitle: 'Tiga kebiasaan receh, efeknya kerasa sebulan',
     steps: [
       {
         num: '1',
-        title: 'Isi profil gizi',
-        desc: 'Berat, tinggi, usia, jenis kelamin, aktivitas, dan kota. Sekali isi, langsung tahu IMT & target kalori.',
+        title: 'Kenalan bentar soal badan & dompet',
+        desc: 'Isi berat, tinggi, usia, aktivitas, dan kota kost. Sekali isi, langsung kelihatan IMT dan target kalori harianmu.',
       },
       {
         num: '2',
-        title: 'Masukkan budget hari ini',
-        desc: 'Misal Rp25.000, pilih masak sendiri atau beli jadi, lalu tekan Racik paket makan.',
+        title: 'Sebutin jatah makan hari ini',
+        desc: 'Misal Rp25.000, pilih tim masak sendiri, beli jadi, atau campur — lalu tekan Racik Paket Makan.',
       },
       {
         num: '3',
-        title: 'Makan, centang, pantau',
-        desc: 'Buka resep atau lokasi beli, tandai sudah dimakan — pengeluaran & kalori otomatis tercatat.',
+        title: 'Makan, centang, tidur tenang',
+        desc: 'Cek resep ringkas atau radar warteg, tandai udah dimakan — kalori dan sisa uang otomatis tercatat rapi.',
       },
     ],
   },
@@ -151,31 +168,31 @@ export const COPY = {
     slides: [
       {
         step: 'Bab 1 dari 3',
-        title: '“Udah makan belum?”',
-        desc: 'Di rumah, Ibu nanya itu tiap hari. Di kost, nggak ada. Mulai sekarang Si Nasi yang nanya — pagi, siang, dan malam.',
-        bubble: 'Udah makan belum? Aku yang nanya mulai sekarang.',
+        title: '“Udah makan bener belum?”',
+        desc: 'Di rumah ada Ibu yang cerewet soal makan. Di kost, tau-tau udah sore dan baru ngopi. Mulai sekarang Si Nasi yang ngingetin — pagi, siang, dan malam.',
+        bubble: 'Sini, aku yang nanya mulai hari ini.',
       },
       {
         step: 'Bab 2 dari 3',
-        title: 'Satu budget, tiga piring.',
-        desc: 'Budget harianmu dibagi otomatis: 25% sarapan, 40% makan siang, 35% makan malam — sesuai indeks harga kotamu.',
-        bubble: 'Rp25rb dibagi tiga porsi otomatis',
+        title: 'Satu budget, tiga piring beneran.',
+        desc: 'Uang makan harianmu otomatis dibagi 25% sarapan, 40% makan siang, dan 35% makan malam — ngikutin indeks harga kota kostmu.',
+        bubble: 'Rp25rb langsung kebagi tiga porsi aman',
       },
       {
         step: 'Bab 3 dari 3',
-        title: 'Tanggal tua? Tetap makan bener.',
-        desc: 'Dashboard ngingetin sisa budget sebelum kamu panik. Mi instan boleh — asal pilihan (maks. 2x seminggu), bukan pelarian.',
-        bubble: 'Boleh asal pilihan, bukan pelarian.',
+        title: 'Tanggal tua? Dompet tetap selow.',
+        desc: 'Alarm budget ngingetin sebelum saldo terjun bebas. Mi instan tetap boleh kok — asal lagi pengen (maks. 2× seminggu), bukan karena kepepet.',
+        bubble: 'Sah buat nemenin begadang, bukan tiap hari.',
       },
     ],
   },
 
   auth: {
-    title: 'Selamat datang lagi',
-    subtitle: 'Masuk untuk menyimpan paket makan & riwayat gizi, atau gunakan akun penguji.',
-    judgeBoxTitle: 'Akses cepat juri & penguji',
+    title: 'Balik lagi ke meja makan',
+    subtitle: 'Masuk untuk lanjutin jurnal 90 piringmu, atau langsung intip pakai akun demo.',
+    judgeBoxTitle: 'Mau nyoba cepat tanpa daftar?',
     judgeBoxDesc:
-      'Gunakan tombol 1-klik atau ketik kredensial di bawah untuk menguji alur mahasiswa maupun panel moderasi admin.',
+      'Pakai tombol 1-klik atau salin kredensial di bawah untuk langsung merasakan alur mahasiswa maupun meja kurasi admin.',
   },
 
   nav: {
@@ -209,18 +226,19 @@ export const COPY = {
   } satisfies Record<ImtCategory, string>,
 
   imtDescriptions: {
-    sangat_kurus: 'Berat badan perlu ditambah bertahap dengan lauk tinggi protein dan energi.',
-    kurus: 'Tambah porsi lauk dan karbohidrat seimbang agar energi kuliah tetap kuat.',
-    normal: 'Sudah seimbang. Pertahankan pola 3x makan teratur dan cukup sayur.',
-    gemuk: 'Jaga porsi karbohidrat dan perbanyak sayur serta lauk kukus atau rebus.',
-    obesitas: 'Fokus defisit kalori bertahap tanpa melewatkan sarapan bergizi.',
+    sangat_kurus:
+      'Yuk tambah asupan pelan-pelan pakai lauk padat protein biar badan lebih bertenaga.',
+    kurus: 'Boleh tambah porsi lauk dan nasi seimbang biar nggak gampang oleng pas kuliah pagi.',
+    normal: 'Cakep, udah seimbang! Jaga ritme 3× makan teratur dan jangan musuhin sayur.',
+    gemuk: 'Atur porsi karbo pelan-pelan, perbanyak sayur dan lauk tumis, rebus, atau kukus.',
+    obesitas: 'Fokus defisit kalori santai — jangan sampai skip sarapan karena malah kalap malam.',
   } satisfies Record<ImtCategory, string>,
 
   activityLabels: {
-    sangat_jarang: 'Sedentari (banyak duduk / tugas kost)',
-    ringan: 'Ringan (jalan ke kampus 1–3x/minggu)',
-    sedang: 'Sedang (olahraga 3–5x/minggu)',
-    berat: 'Berat (olahraga / kerja fisik rutin)',
+    sangat_jarang: 'Rebahan produktif (banyak duduk / tugas kost)',
+    ringan: 'Ringan (jalan ke kampus 1–3×/minggu)',
+    sedang: 'Sedang (olahraga 3–5×/minggu)',
+    berat: 'Berat (olahraga / aktivitas fisik rutin)',
     sangat_berat: 'Sangat berat (latihan fisik intens)',
   } satisfies Record<ActivityLevel, string>,
 
@@ -259,22 +277,22 @@ export const COPY = {
   },
 
   states: {
-    loadingMenu: 'Menyiapkan paket makan sesuai budget dan target kalorimu...',
-    emptyTitle: 'Belum ada data di sini',
-    emptySubtitle: 'Coba ubah filter atau muat ulang halaman.',
-    offlineTitle: 'Koneksi sedang terganggu',
-    offlineSubtitle: 'Data terakhir dari cache perangkat akan ditampilkan bila tersedia.',
-    cacheNotice: 'Menampilkan data tersimpan terakhir karena koneksi offline.',
+    loadingMenu: 'Lagi nyiapin tiga piring yang pas di perut dan dompetmu...',
+    emptyTitle: 'Yah, belum ada isinya nih',
+    emptySubtitle: 'Coba ubah filter pencarian atau muat ulang sebentar ya.',
+    offlineTitle: 'Sinyalnya lagi ngambek nih',
+    offlineSubtitle: 'Data terakhir yang tersimpan di perangkatmu akan ditampilkan dulu kalau ada.',
+    cacheNotice: 'Menampilkan catatan tersimpan terakhir karena koneksi lagi putus-nyambung.',
   },
 
   errors: {
-    supabaseNotConfigured: 'Konfigurasi server belum diisi. Aplikasi berjalan dalam Mode Lokal.',
-    authRequired: 'Masuk akun terlebih dahulu untuk menyimpan perubahan ini.',
-    invalidCredentials: 'Email atau kata sandi belum cocok. Periksa kembali isianmu.',
-    emailAlreadyUsed: 'Email ini sudah terdaftar. Silakan masuk saja.',
-    networkFailed: 'Gagal terhubung ke server. Periksa koneksi internetmu lalu coba lagi.',
-    validationGeneric: 'Data yang dimasukkan belum valid. Periksa kembali isianmu.',
-    duplicateLog: 'Catatan makan untuk waktu makan di tanggal tersebut sudah ada.',
-    unknown: 'Terjadi kendala sementara di sistem. Silakan coba lagi sebentar lagi.',
+    supabaseNotConfigured: 'Koneksi server belum aktif. Aplikasi jalan lancar di Mode Lokal.',
+    authRequired: 'Masuk akun dulu ya biar perubahanmu kesimpan aman.',
+    invalidCredentials: 'Email atau kata sandi belum cocok. Cek lagi ketikannya ya.',
+    emailAlreadyUsed: 'Email ini udah pernah daftar. Langsung masuk aja yuk.',
+    networkFailed: 'Gagal nyambung ke server. Cek sinyalmu sebentar lalu coba lagi.',
+    validationGeneric: 'Ada isian yang belum pas nih. Cek lagi sebentar ya.',
+    duplicateLog: 'Makan di jam itu buat tanggal tersebut udah kamu catat.',
+    unknown: 'Lagi ada kendala kecil di sistem. Coba ulang sebentar lagi ya.',
   },
 } as const;
