@@ -15,7 +15,7 @@
   --font-hand: 'Caveat', cursive;
 
   /* --- Palet Warna (60-30-10 + Nama Gaya Makanan) --- */
-  --color-putih-nasi: #fafbf9;
+  --color-putih-nasi: #f8fafc;
   --color-putih-piring: #ffffff;
   --color-hitam-kecap: #0f172a;
   --color-hijau-kangkung: #059669;
@@ -133,18 +133,6 @@
   transform: translateX(-50%) rotate(-3deg);
   opacity: 0.92;
   pointer-events: none;
-  z-index: 10;
-}
-
-/* --- Bingkai tinta tipis & tekstur kertas titik halus untuk gaya zine editorial --- */
-.editorial-img-frame {
-  border: 1.5px solid #0f172a;
-  overflow: hidden;
-}
-
-.editorial-dots {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
 /* --- Sistem Animasi Terorkestrasi & Presentasi --- */

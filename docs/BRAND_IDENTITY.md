@@ -67,22 +67,13 @@ Dokumen ini merangkum identitas brand, gaya bahasa, dunia karakter, alur cerita,
 
 ---
 
-## 5. Art Direction & Daftar 9 Aset Ilustrasi Editorial
+## 5. Ilustrasi & Gaya Grafis
 
-- **Gaya Visual:** **Editorial Hand-Drawn / Modern Zine** — garis tinta navy gelap (`#0F172A`), tekstur kertas halus, warna gouache datar yang dibatasi pada palet **Hijau Kangkung (`#059669`)**, **Kuning Telur Dadar (`#F59E0B`)**, krem hangat, dan pastel lembut.
-- **Tanpa Teks di Dalam Gambar:** Seluruh ilustrasi bebas teks/huruf/balon kata bawaan agar selalu tajam, lokalizable, dan dibungkus tipografi HTML (`Plus Jakarta Sans Variable` + `Caveat`).
-- **Format & Optimasi:** Seluruh aset tersimpan di `public/illustrations/*.webp` (total ~313 KB, dimuat via path relatif `./illustrations/...` dengan `loading="lazy"` kecuali hero `eager`).
+NgekosSehat menggunakan **ilustrasi vektor SVG murni** (`src/components/illustrations.ts`) bergaya **Soft, Friendly & Sketchy** sesuai desain Figma — bebas gambar raster AI agar tetap ringan, tajam di semua ukuran layar, dan otentik:
 
-| File                  | Rasio & Dimensi  | Ukuran | Dipakai di                                                     |
-| :-------------------- | :--------------- | :----- | :------------------------------------------------------------- |
-| `hero-raka-kost.webp` | 4:3 (`720×540`)  | ~50 KB | Hero Landing (`index.html`)                                    |
-| `char-raka.webp`      | 1:1 (`440×440`)  | ~19 KB | Kartu karakter Raka (`index.html`)                             |
-| `char-sinasi.webp`    | 1:1 (`440×440`)  | ~12 KB | Karakter, Kalkulator, Onboarding, Beranda, Profil, Modal Resep |
-| `char-butini.webp`    | 1:1 (`440×440`)  | ~22 KB | Karakter, CTA & Konfirmasi Kontribusi (`lokasi.html`)          |
-| `char-mikriting.webp` | 1:1 (`440×440`)  | ~18 KB | Stigma Banner, Karakter, Onboarding Bab 3, State Mode Kepepet  |
-| `story-bab1.webp`     | 16:9 (`640×360`) | ~48 KB | Bab 1: Tanggal Muda (`index.html`)                             |
-| `story-bab2.webp`     | 16:9 (`640×360`) | ~41 KB | Bab 2: Tiga Piring, Panel Kiri `masuk.html`, Onboarding Bab 2  |
-| `story-bab3.webp`     | 16:9 (`640×360`) | ~42 KB | Bab 3: Tanggal Tua (`index.html`)                              |
-| `story-bab4.webp`     | 16:9 (`640×360`) | ~61 KB | Bab 4: Warteg Bu Tini (`index.html`)                           |
-
-> **Catatan Ikon Kecil:** Untuk logo navbar, sidebar, dan favicon (`<= 40px`), tetap gunakan vektor SVG ringan [`createSiNasiLogoSvg`](../src/components/illustrations.ts) dan `public/favicon.svg` agar tajam pada semua layar DPR.
+- `createSiNasiIllustration()` — mangkok nasi hijau emerald dengan animasi uap halus (`anim-steam`)
+- `createRakaHeroIllustration()` — ilustrasi Raka bersama mangkok dan rice cooker
+- `createBuTiniAvatar()` — avatar ibu warteg ramah
+- `createMiKritingIllustration()` — cup mi kuning amber bergelombang
+- `createStorySceneSvg(1 | 2 | 3 | 4)` — 4 adegan cerita _30 Hari, 90 Piring_
+- `createSketchUnderlineSvg()`, `createCurvedStepArrowSvg()`, `createLulusTanggalTuaStamp()` — aksen coretan tangan & stempel

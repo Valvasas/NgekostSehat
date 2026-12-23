@@ -426,7 +426,7 @@ async function initPage(): Promise<void> {
                   }),
                 ],
               }),
-              createSiNasiIllustration(68),
+              createSiNasiIllustration(58),
             ],
           }),
           createEl('div', {

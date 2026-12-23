@@ -18,8 +18,7 @@ import {
   createAppHeader,
   createButton,
   createInputField,
-  createLoginSceneIllustration,
-  createSiNasiLogoSvg,
+  createSiNasiIllustration,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
@@ -419,13 +418,13 @@ function renderPage(): void {
 
   const desktopBrandPanel = createEl('aside', {
     className:
-      'hidden lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:rounded-3xl lg:bg-slate-900 lg:p-8 lg:text-white',
+      'hidden lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:rounded-3xl lg:bg-slate-900 lg:p-10 lg:text-white',
     children: [
       createEl('a', {
         className: 'inline-flex items-center gap-2.5',
         attrs: { href: './index.html' },
         children: [
-          createSiNasiLogoSvg(38),
+          createSiNasiIllustration(40),
           createEl('span', {
             className: 'text-xl font-extrabold tracking-tight',
             text: COPY.brand.name,
@@ -433,39 +432,33 @@ function renderPage(): void {
         ],
       }),
       createEl('div', {
-        className: 'space-y-5',
         children: [
-          createLoginSceneIllustration(),
-          createEl('div', {
+          createEl('p', {
+            className: 'font-hand text-3xl text-amber-400',
+            text: '“Kenyang itu direncanakan.”',
+          }),
+          createEl('h2', {
+            className: 'mt-2 text-3xl font-extrabold leading-tight tracking-tight',
+            text: 'Biar tanggal 28 rasanya tetap kayak tanggal 1.',
+          }),
+          createEl('ul', {
+            className: 'mt-6 space-y-3 text-sm text-slate-300',
             children: [
-              createEl('p', {
-                className: 'font-hand text-3xl leading-none text-amber-400',
-                text: '“Kenyang itu direncanakan.”',
-              }),
-              createEl('h2', {
-                className: 'mt-2 text-2xl font-extrabold leading-tight tracking-tight',
-                text: 'Biar tanggal 28 rasanya tetap kayak tanggal 1.',
-              }),
-              createEl('ul', {
-                className: 'mt-4 space-y-2.5 text-sm text-slate-300',
+              'Jurnal 90 piring & sisa budget tersimpan rapi dalam satu akun',
+              'Rekomendasi 3× makan menyesuaikan isi dompet dan target kalorimu',
+              'Acuan harga pasar nyata (default Kab. Indramayu) yang ikut indeks kota',
+            ].map((item) =>
+              createEl('li', {
+                className: 'flex items-start gap-2.5',
                 children: [
-                  'Jurnal 90 piring & sisa budget tersimpan rapi dalam satu akun',
-                  'Rekomendasi 3× makan menyesuaikan isi dompet dan target kalorimu',
-                  'Acuan harga pasar nyata (default Kab. Indramayu) yang ikut indeks kota',
-                ].map((item) =>
-                  createEl('li', {
-                    className: 'flex items-start gap-2.5',
-                    children: [
-                      createLucideIcon(Check, {
-                        size: 16,
-                        className: 'mt-0.5 shrink-0 text-emerald-400',
-                      }),
-                      item,
-                    ],
+                  createLucideIcon(Check, {
+                    size: 17,
+                    className: 'mt-0.5 shrink-0 text-emerald-400',
                   }),
-                ),
+                  item,
+                ],
               }),
-            ],
+            ),
           }),
         ],
       }),

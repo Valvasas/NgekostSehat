@@ -15,8 +15,8 @@ import { signInAsDemoAdmin, signInAsDemoJudge } from '../api/auth';
 import { fetchFoodPrices } from '../api/foodPrices';
 import {
   createBadge,
+  createBuTiniAvatar,
   createButton,
-  createCharacterIllustration,
   createCurvedStepArrowSvg,
   createImtBadge,
   createInputField,
@@ -24,11 +24,9 @@ import {
   createMiKritingIllustration,
   createRakaHeroIllustration,
   createSiNasiIllustration,
-  createSiNasiLogoSvg,
   createSketchUnderlineSvg,
   createStorySceneSvg,
   showToast,
-  type CharacterKey,
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
@@ -58,7 +56,7 @@ function createNavbar(): HTMLElement {
     className: 'inline-flex min-h-11 items-center gap-2',
     attrs: { href: './index.html' },
     children: [
-      createSiNasiLogoSvg(34),
+      createSiNasiIllustration(34),
       createEl('span', {
         className: 'text-lg font-extrabold tracking-tight text-slate-900',
         text: COPY.brand.name,
@@ -225,9 +223,9 @@ function createHeroSection(): HTMLElement {
     ),
   });
 
-  // Kartu ilustrasi Hero editorial hand-drawn (Raka di meja kost + bubble Si Nasi + ringkasan paket)
+  // Kartu ilustrasi Hero vektor SVG sesuai Figma (Raka + speech bubble Si Nasi + floating pill paket)
   const heroVisual = createEl('div', {
-    className: 'anim-hero-2 sketch-card-emerald editorial-dots relative rounded-3xl bg-white p-5',
+    className: 'anim-hero-2 sketch-card-emerald relative rounded-3xl bg-white p-6',
     children: [
       createEl('div', {
         className: 'flex items-center justify-between gap-2',
@@ -240,39 +238,41 @@ function createHeroSection(): HTMLElement {
         ],
       }),
       createEl('div', {
-        className: 'mt-3.5',
-        children: [createRakaHeroIllustration({ eager: true })],
-      }),
-      createEl('div', {
-        className: 'mt-3.5 grid gap-2.5 sm:grid-cols-12',
+        className: 'mt-4 flex flex-col items-center gap-4 sm:flex-row',
         children: [
+          createRakaHeroIllustration(176),
           createEl('div', {
-            className: 'rounded-2xl border border-emerald-200 bg-emerald-50 p-3 sm:col-span-7',
-            children: [
-              createEl('p', {
-                className: 'text-[11px] font-bold text-emerald-800',
-                text: COPY.characters.siNasi.name,
-              }),
-              createEl('p', {
-                className: 'mt-0.5 text-xs leading-relaxed text-slate-700',
-                text: COPY.landing.heroBubble,
-              }),
-            ],
-          }),
-          createEl('div', {
-            className: 'rounded-2xl border-[1.5px] border-slate-900 bg-white p-3 sm:col-span-5',
+            className: 'flex-1 space-y-3',
             children: [
               createEl('div', {
-                className:
-                  'flex items-center justify-between gap-1 text-[11px] font-bold text-slate-900 tabular-nums',
+                className: 'rounded-2xl border border-slate-200 bg-emerald-50 p-3.5',
                 children: [
-                  createEl('span', { text: 'Paket siap' }),
-                  createEl('span', { className: 'text-emerald-700', text: '1.980 kkal' }),
+                  createEl('p', {
+                    className: 'text-xs font-bold text-emerald-800',
+                    text: COPY.characters.siNasi.name,
+                  }),
+                  createEl('p', {
+                    className: 'mt-0.5 text-xs leading-relaxed text-slate-700',
+                    text: COPY.landing.heroBubble,
+                  }),
                 ],
               }),
-              createEl('p', {
-                className: 'mt-1 text-[11px] leading-snug text-slate-600',
-                text: 'Telur dadar kangkung · Tongkol · Tahu bacem bayam',
+              createEl('div', {
+                className: 'rounded-2xl border-[1.5px] border-slate-900 bg-white p-3.5',
+                children: [
+                  createEl('div', {
+                    className:
+                      'flex items-center justify-between text-xs font-bold text-slate-900 tabular-nums',
+                    children: [
+                      createEl('span', { text: 'Paket siap' }),
+                      createEl('span', { className: 'text-emerald-700', text: '1.980 kkal' }),
+                    ],
+                  }),
+                  createEl('p', {
+                    className: 'mt-1 text-xs text-slate-600',
+                    text: 'Telur dadar kangkung · Tongkol warteg · Tahu bacem bayam',
+                  }),
+                ],
               }),
             ],
           }),
@@ -283,13 +283,13 @@ function createHeroSection(): HTMLElement {
 
   return createEl('section', {
     className:
-      'mx-auto grid max-w-6xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-12',
+      'mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-16',
     children: [
       createEl('div', {
-        className: 'lg:col-span-6',
+        className: 'lg:col-span-7',
         children: [overline, titleEl, descEl, ctaRow, demoBar, trustRow],
       }),
-      createEl('div', { className: 'lg:col-span-6', children: [heroVisual] }),
+      createEl('div', { className: 'lg:col-span-5', children: [heroVisual] }),
     ],
   });
 }
@@ -302,7 +302,7 @@ function createStigmaBanner(): HTMLElement {
         className:
           'mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row',
         children: [
-          createMiKritingIllustration(92),
+          createMiKritingIllustration(86),
           createEl('div', {
             className: 'text-center md:text-left',
             children: [
@@ -364,13 +364,13 @@ function createStoryAndMetricsSection(): HTMLElement {
     className: 'mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
     children: COPY.landing.chapters.map((ch, idx) =>
       createEl('article', {
-        className: `group reveal-on-scroll relative rounded-2xl bg-white p-4 ${frameShadows[idx] ?? 'sketch-card-emerald'}`,
+        className: `reveal-on-scroll relative rounded-2xl bg-white p-4 ${frameShadows[idx] ?? 'sketch-card-emerald'}`,
         children: [
           createEl('span', {
             className: `washi-tape ${tapeColors[idx] ?? 'bg-emerald-600'}`,
           }),
           createEl('div', {
-            className: 'editorial-img-frame rounded-xl',
+            className: 'overflow-hidden rounded-xl border border-slate-200',
             children: [createStorySceneSvg(ch.chapter)],
           }),
           createEl('div', {
@@ -1155,7 +1155,7 @@ function createSplitTicketCalculator(): HTMLElement {
                 className: 'mt-3 font-hand text-2xl font-bold text-amber-800',
                 text: COPY.landing.calcHandNote,
               }),
-              createEl('div', { className: 'mt-4', children: [createSiNasiIllustration(96)] }),
+              createEl('div', { className: 'mt-4', children: [createSiNasiIllustration(76)] }),
             ],
           }),
           createEl('div', {
@@ -1362,45 +1362,38 @@ function createStepsCharactersAndFooter(): HTMLElement {
     }
   });
 
-  const characterList: Array<{
-    key: CharacterKey;
-    char: (typeof COPY.characters)[CharacterKey];
-    boxBg: string;
-    shadow: string;
-    tape: string;
-    badgeTone: 'sky' | 'emerald' | 'amber' | 'red';
-  }> = [
+  const characterList = [
     {
-      key: 'raka',
       char: COPY.characters.raka,
       boxBg: 'bg-sky-50',
       shadow: 'sketch-card-sky',
       tape: 'bg-amber-400',
-      badgeTone: 'sky',
+      badgeTone: 'sky' as const,
+      avatar: createRakaHeroIllustration(84),
     },
     {
-      key: 'siNasi',
       char: COPY.characters.siNasi,
       boxBg: 'bg-emerald-50',
       shadow: 'sketch-card-emerald',
       tape: 'bg-emerald-600',
-      badgeTone: 'emerald',
+      badgeTone: 'emerald' as const,
+      avatar: createSiNasiIllustration(82),
     },
     {
-      key: 'buTini',
       char: COPY.characters.buTini,
       boxBg: 'bg-amber-50',
       shadow: 'sketch-card-amber',
       tape: 'bg-amber-400',
-      badgeTone: 'amber',
+      badgeTone: 'amber' as const,
+      avatar: createBuTiniAvatar(76),
     },
     {
-      key: 'miKriting',
       char: COPY.characters.miKriting,
       boxBg: 'bg-rose-50',
       shadow: 'sketch-card-rose',
       tape: 'bg-emerald-600',
-      badgeTone: 'red',
+      badgeTone: 'red' as const,
+      avatar: createMiKritingIllustration(82),
     },
   ];
 
@@ -1408,14 +1401,14 @@ function createStepsCharactersAndFooter(): HTMLElement {
     className: 'reveal-on-scroll mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
     children: characterList.map((item) =>
       createEl('article', {
-        className: `group relative flex flex-col justify-between rounded-2xl bg-white p-4 ${item.shadow}`,
+        className: `relative flex flex-col justify-between rounded-2xl bg-white p-4 ${item.shadow}`,
         children: [
           createEl('span', { className: `washi-tape ${item.tape}` }),
           createEl('div', {
             children: [
-              createCharacterIllustration(item.key, {
-                rounded: 'xl',
-                className: `aspect-square w-full ${item.boxBg}`,
+              createEl('div', {
+                className: `flex h-28 items-center justify-center rounded-xl ${item.boxBg}`,
+                children: [item.avatar],
               }),
               createEl('div', {
                 className: 'mt-3 flex items-center justify-between gap-2',
@@ -1528,7 +1521,7 @@ function createStepsCharactersAndFooter(): HTMLElement {
           charGrid,
           createEl('div', {
             className:
-              'reveal-on-scroll editorial-dots mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border-[1.5px] border-slate-900 bg-amber-50 p-6 sm:flex-row',
+              'reveal-on-scroll mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border-[1.5px] border-slate-900 bg-amber-50 p-6 sm:flex-row',
             children: [
               createEl('div', {
                 children: [

@@ -5,7 +5,7 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
 import { navigateTo } from '../lib/storage';
 import { createBottomNav, type NavTabKey } from './bottomNav';
-import { createSiNasiLogoSvg } from './illustrations';
+import { createSiNasiIllustration } from './illustrations';
 
 export interface AppShellOptions {
   activeTab: NavTabKey;
@@ -129,7 +129,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
         className: 'flex min-h-11 items-center gap-2.5 rounded-xl px-1.5',
         attrs: { href: './index.html' },
         children: [
-          createSiNasiLogoSvg(34),
+          createSiNasiIllustration(34),
           createEl('div', {
             children: [
               createEl('p', {
@@ -175,7 +175,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
   const mobileBrandLink = createEl('a', {
     className: 'inline-flex min-h-11 items-center gap-2 lg:hidden',
     attrs: { href: options.backHref ?? './index.html', 'aria-label': COPY.brand.name },
-    children: [createSiNasiLogoSvg(30)],
+    children: [createSiNasiIllustration(30)],
   });
 
   const pageHeader = createEl('header', {

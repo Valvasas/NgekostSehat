@@ -641,7 +641,7 @@ async function initPage(): Promise<void> {
                 }),
               ],
             }),
-            createSiNasiIllustration(64),
+            createSiNasiIllustration(56),
           ],
         }),
         createEl('div', {
@@ -1002,7 +1002,7 @@ async function initPage(): Promise<void> {
               createEl('div', {
                 className: 'flex items-center gap-3 rounded-xl bg-amber-50 p-3',
                 children: [
-                  createMiKritingIllustration(62),
+                  createMiKritingIllustration(48),
                   createEl('div', {
                     children: [
                       createEl('p', {
@@ -1020,7 +1020,7 @@ async function initPage(): Promise<void> {
               createEl('div', {
                 className: 'flex items-center gap-3 rounded-xl bg-emerald-50 p-3',
                 children: [
-                  createSiNasiIllustration(62),
+                  createSiNasiIllustration(48),
                   createEl('div', {
                     children: [
                       createEl('p', {

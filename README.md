@@ -10,9 +10,9 @@
 
 Aplikasi **NgekosSehat** berjalan penuh end-to-end dengan **Dual-Mode Backend** (otomatis memakai **Supabase** ketika `.env` diisi, dan otomatis jatuh ke **penyimpanan lokal** berbasis `localStorage`/`sessionStorage` saat `.env` belum dikonfigurasi):
 
-- **Identitas Brand, Tone of Voice & 9 Ilustrasi Editorial (`docs/BRAND_IDENTITY.md`):**
+- **Identitas Brand & Tone of Voice (`docs/BRAND_IDENTITY.md`):**
   - Gaya bahasa **jenaka & kasual** khas anak kost se-Indonesia, bebas istilah teknis SRS/lomba di permukaan produk.
-  - **9 ilustrasi editorial hand-drawn** (WebP ringan di `public/illustrations/`) untuk Hero, 4 karakter (_Raka_, _Si Nasi_, _Bu Tini_, _Mi Kriting_), dan 4 bab cerita _30 Hari, 90 Piring_.
+  - Ilustrasi dan desain grafis memakai **vektor SVG ringan** bergaya _Soft, Friendly & Sketchy_ (`src/components/illustrations.ts`) — tajam di semua resolusi tanpa gambar raster AI.
 - **9 Halaman Multi-Page App (Vite + TypeScript Strict + Tailwind CSS v4):**
   - `index.html`: Landing page editorial (Hero Raka & rice cooker, Stigma Flip banner, 4 kartu cerita washi-tape + kalender robek, Bento 5 jurus, Split-Ticket Kalkulator Gizi 30 detik, tabel acuan harga pasar default Kab. Indramayu, 4 kartu karakter, dan animasi presentasi `cubic-bezier(0.23, 1, 0.32, 1)`).
   - `onboarding.html`: 3 slide cerita interaktif dengan dukungan navigasi keyboard (`ArrowLeft`/`ArrowRight`).

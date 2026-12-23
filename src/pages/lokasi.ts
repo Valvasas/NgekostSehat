@@ -358,12 +358,12 @@ async function initPage(): Promise<void> {
 
     const contributeCta = createEl('section', {
       className:
-        'sketch-card-amber editorial-dots flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
+        'sketch-card-amber flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
       children: [
         createEl('div', {
-          className: 'flex items-center gap-3.5',
+          className: 'flex items-center gap-3',
           children: [
-            createBuTiniAvatar(60),
+            createBuTiniAvatar(50),
             createEl('div', {
               children: [
                 createEl('h3', {

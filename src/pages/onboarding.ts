@@ -5,7 +5,6 @@ import {
   createButton,
   createMiKritingIllustration,
   createSiNasiIllustration,
-  createStorySceneSvg,
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
@@ -44,35 +43,31 @@ function renderSlide(): void {
     currentIndex === 0
       ? createEl('div', {
           className:
-            'anim-hero-1 editorial-dots mx-auto flex flex-col items-center justify-center rounded-3xl border-[1.5px] border-slate-900 bg-emerald-50 p-6',
+            'anim-hero-1 mx-auto flex flex-col items-center justify-center rounded-3xl border-[1.5px] border-slate-900 bg-emerald-50 p-6',
           children: [
             createEl('p', {
               className:
-                'mb-4 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-sm font-bold text-slate-900 shadow-[2px_2px_0_0_#0f172a]',
+                'mb-3 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-sm font-bold text-slate-900',
               text: slide.bubble,
             }),
-            createSiNasiIllustration(156),
+            createSiNasiIllustration(128),
           ],
         })
       : currentIndex === 1
         ? createEl('div', {
             className:
-              'anim-hero-1 sketch-card-emerald mx-auto rounded-3xl bg-white p-5 text-center',
+              'anim-hero-1 sketch-card-emerald mx-auto rounded-3xl bg-white p-6 text-center',
             children: [
-              createEl('div', {
-                className: 'editorial-img-frame mb-4 aspect-video w-full rounded-2xl bg-emerald-50',
-                children: [createStorySceneSvg(2)],
-              }),
               createEl('p', {
-                className: 'text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums',
+                className: 'text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums',
                 text: 'Rp25rb',
               }),
               createEl('p', {
-                className: 'mt-0.5 font-hand text-2xl font-bold text-emerald-700',
+                className: 'mt-1 font-hand text-2xl text-emerald-700',
                 text: slide.bubble,
               }),
               createEl('div', {
-                className: 'mt-4 grid grid-cols-3 gap-2',
+                className: 'mt-5 grid grid-cols-3 gap-2.5',
                 children: [
                   {
                     label: 'Sarapan 25%',
@@ -94,15 +89,15 @@ function renderSlide(): void {
                   },
                 ].map((b) =>
                   createEl('div', {
-                    className: `rounded-2xl border-[1.5px] p-2.5 ${b.bg}`,
+                    className: `rounded-2xl border-[1.5px] p-3 ${b.bg}`,
                     children: [
                       createEl('div', {
                         className:
-                          'mx-auto flex h-8 w-8 items-center justify-center rounded-full border border-slate-900 bg-white text-slate-900',
-                        children: [createLucideIcon(b.icon, { size: 15 })],
+                          'mx-auto flex h-9 w-9 items-center justify-center rounded-full border border-slate-900 bg-white text-slate-900',
+                        children: [createLucideIcon(b.icon, { size: 17 })],
                       }),
                       createEl('p', {
-                        className: 'mt-1.5 text-[10px] font-bold text-slate-600',
+                        className: 'mt-2 text-[10px] font-bold text-slate-600',
                         text: b.label,
                       }),
                       createEl('p', {
@@ -117,15 +112,15 @@ function renderSlide(): void {
           })
         : createEl('div', {
             className:
-              'anim-hero-1 editorial-dots relative mx-auto rounded-3xl border-[1.5px] border-slate-900 bg-amber-50 p-6',
+              'anim-hero-1 relative mx-auto rounded-3xl border-[1.5px] border-slate-900 bg-amber-50 p-6',
             children: [
               createEl('div', {
                 className: 'flex items-center justify-center gap-4',
-                children: [createMiKritingIllustration(118), createSiNasiIllustration(118)],
+                children: [createMiKritingIllustration(92), createSiNasiIllustration(92)],
               }),
               createEl('p', {
                 className:
-                  'mt-4 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#0f172a]',
+                  'mt-3 rounded-2xl border-[1.5px] border-slate-900 bg-white px-4 py-2 text-center text-xs font-bold text-slate-900',
                 text: slide.bubble,
               }),
             ],
