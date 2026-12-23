@@ -7,9 +7,11 @@ import {
   ChefHat,
   Compass,
   MapPin,
+  Menu,
   ShieldCheck,
   Sparkles,
   Utensils,
+  X,
 } from 'lucide';
 import { signInAsDemoAdmin, signInAsDemoJudge } from '../api/auth';
 import { fetchFoodPrices } from '../api/foodPrices';
@@ -52,6 +54,14 @@ import type {
 const root = document.getElementById('app');
 
 function createNavbar(): HTMLElement {
+  let mobileMenuOpen = false;
+  const links = [
+    { label: 'Cerita Raka', href: '#cerita' },
+    { label: 'Jurus', href: '#fitur' },
+    { label: 'Kalkulator', href: '#kalkulator' },
+    { label: 'Harga Pasar', href: '#harga-pangan' },
+  ];
+
   const brandLink = createEl('a', {
     className: 'inline-flex min-h-11 items-center gap-2',
     attrs: { href: './index.html' },
@@ -66,12 +76,7 @@ function createNavbar(): HTMLElement {
 
   const navLinks = createEl('div', {
     className: 'hidden items-center gap-6 md:flex',
-    children: [
-      { label: 'Cerita Raka', href: '#cerita' },
-      { label: 'Jurus', href: '#fitur' },
-      { label: 'Kalkulator', href: '#kalkulator' },
-      { label: 'Harga Pasar', href: '#harga-pangan' },
-    ].map((item) =>
+    children: links.map((item) =>
       createEl('a', {
         className: 'ui-tactile text-sm font-semibold text-slate-700 hover:text-emerald-700',
         attrs: { href: item.href },
@@ -80,12 +85,64 @@ function createNavbar(): HTMLElement {
     ),
   });
 
+  const mobileDrawer = createEl('div', {
+    className: 'hidden border-t border-slate-200 bg-white px-4 py-3 md:hidden',
+    children: [
+      createEl('div', {
+        className: 'flex flex-col gap-1',
+        children: [
+          ...links.map((item) =>
+            createEl('a', {
+              className:
+                'ui-tactile flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800',
+              attrs: { href: item.href },
+              text: item.label,
+              on: {
+                click: () => {
+                  mobileMenuOpen = false;
+                  syncMobileDrawer();
+                },
+              },
+            }),
+          ),
+          createEl('a', {
+            className:
+              'ui-tactile mt-1 flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 hover:bg-slate-100',
+            attrs: { href: './masuk.html' },
+            text: 'Masuk / Daftar Akun',
+          }),
+        ],
+      }),
+    ],
+  });
+
+  const menuToggleBtn = createEl('button', {
+    className:
+      'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 md:hidden cursor-pointer',
+    attrs: { type: 'button', 'aria-label': 'Buka menu navigasi', 'aria-expanded': 'false' },
+    children: [createLucideIcon(Menu, { size: 20 })],
+    on: {
+      click: () => {
+        mobileMenuOpen = !mobileMenuOpen;
+        syncMobileDrawer();
+      },
+    },
+  });
+
+  function syncMobileDrawer(): void {
+    mobileDrawer.className = mobileMenuOpen
+      ? 'border-t border-slate-200 bg-white px-4 py-3 md:hidden'
+      : 'hidden border-t border-slate-200 bg-white px-4 py-3 md:hidden';
+    menuToggleBtn.setAttribute('aria-expanded', String(mobileMenuOpen));
+    replaceContent(menuToggleBtn, [createLucideIcon(mobileMenuOpen ? X : Menu, { size: 20 })]);
+  }
+
   const authActions = createEl('div', {
     className: 'flex items-center gap-2',
     children: [
       createEl('a', {
         className:
-          'ui-tactile inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-slate-100',
+          'ui-tactile hidden min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-slate-100 sm:inline-flex',
         attrs: { href: './masuk.html' },
         text: 'Masuk',
       }),
@@ -98,6 +155,7 @@ function createNavbar(): HTMLElement {
           navigateTo('./onboarding.html');
         },
       }),
+      menuToggleBtn,
     ],
   });
 
@@ -109,6 +167,7 @@ function createNavbar(): HTMLElement {
         attrs: { 'aria-label': 'Navigasi utama landing' },
         children: [brandLink, navLinks, authActions],
       }),
+      mobileDrawer,
     ],
   });
 }
@@ -529,44 +588,64 @@ function createBentoFeaturesSection(): HTMLElement {
             ],
           }),
           createEl('div', {
-            className: 'w-full space-y-2.5 sm:w-56 shrink-0',
+            className: 'w-full space-y-2.5 sm:w-64 shrink-0',
             children: [
               {
                 slot: 'Sarapan · Rp6.250',
                 name: 'Nasi Telur Dadar + Kangkung',
                 price: 'Rp6.000',
                 kcal: '520 kkal',
+                photo: './photos/nasi-telur.webp',
               },
               {
                 slot: 'Makan siang · Rp10.000',
                 name: 'Tongkol Balado + Sayur Asem',
                 price: 'Rp9.500',
                 kcal: '780 kkal',
+                photo: './photos/ikan-lauk.webp',
               },
             ].map((m) =>
               createEl('div', {
-                className: 'rounded-2xl border-[1.5px] border-slate-900 bg-white p-3',
+                className:
+                  'flex items-center gap-3 rounded-2xl border-[1.5px] border-slate-900 bg-white p-2.5',
                 children: [
-                  createEl('p', {
-                    className: 'text-[10px] font-bold text-emerald-700',
-                    text: m.slot,
+                  createEl('img', {
+                    className:
+                      'h-14 w-14 shrink-0 rounded-xl border border-slate-900 object-cover bg-slate-100',
+                    attrs: {
+                      src: m.photo,
+                      alt: m.name,
+                      width: '56',
+                      height: '56',
+                      loading: 'lazy',
+                    },
                   }),
                   createEl('div', {
-                    className: 'mt-0.5 flex items-start justify-between gap-2',
+                    className: 'min-w-0 flex-1',
                     children: [
                       createEl('p', {
-                        className: 'text-xs font-bold leading-snug text-slate-900',
+                        className: 'text-[10px] font-bold text-emerald-700',
+                        text: m.slot,
+                      }),
+                      createEl('p', {
+                        className: 'mt-0.5 truncate text-xs font-bold text-slate-900',
                         text: m.name,
                       }),
-                      createEl('span', {
-                        className: 'shrink-0 text-xs font-extrabold text-slate-900 tabular-nums',
-                        text: m.price,
+                      createEl('div', {
+                        className:
+                          'mt-1 flex items-center justify-between text-[11px] tabular-nums',
+                        children: [
+                          createEl('span', {
+                            className: 'font-medium text-slate-500',
+                            text: m.kcal,
+                          }),
+                          createEl('span', {
+                            className: 'font-extrabold text-slate-900',
+                            text: m.price,
+                          }),
+                        ],
                       }),
                     ],
-                  }),
-                  createEl('p', {
-                    className: 'mt-1 text-[11px] font-medium text-slate-500 tabular-nums',
-                    text: m.kcal,
                   }),
                 ],
               }),
@@ -881,7 +960,7 @@ function createSplitTicketCalculator(): HTMLElement {
     return map[category];
   }
 
-  function renderResult(): void {
+  function renderResult(showErrors = true): boolean {
     const weightKg = Number(weightField.input.value);
     const heightCm = Number(heightField.input.value);
     const age = Number(ageField.input.value);
@@ -893,24 +972,32 @@ function createSplitTicketCalculator(): HTMLElement {
     budgetField.setError(null);
 
     if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 300) {
-      weightField.setError('Isi berat 20–300 kg.');
-      triggerErrorShake(weightField.wrapper);
-      return;
+      if (showErrors) {
+        weightField.setError('Isi berat 20–300 kg.');
+        triggerErrorShake(weightField.wrapper);
+      }
+      return false;
     }
     if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
-      heightField.setError('Isi tinggi 100–250 cm.');
-      triggerErrorShake(heightField.wrapper);
-      return;
+      if (showErrors) {
+        heightField.setError('Isi tinggi 100–250 cm.');
+        triggerErrorShake(heightField.wrapper);
+      }
+      return false;
     }
     if (!Number.isFinite(age) || age < 10 || age > 100) {
-      ageField.setError('Isi usia 10–100 tahun.');
-      triggerErrorShake(ageField.wrapper);
-      return;
+      if (showErrors) {
+        ageField.setError('Isi usia 10–100 tahun.');
+        triggerErrorShake(ageField.wrapper);
+      }
+      return false;
     }
     if (!Number.isFinite(monthlyBudgetIdr) || monthlyBudgetIdr < 0) {
-      budgetField.setError('Budget minimal Rp0.');
-      triggerErrorShake(budgetField.wrapper);
-      return;
+      if (showErrors) {
+        budgetField.setError('Budget minimal Rp0.');
+        triggerErrorShake(budgetField.wrapper);
+      }
+      return false;
     }
 
     const res = calculateNutritionProfile({
@@ -971,10 +1058,17 @@ function createSplitTicketCalculator(): HTMLElement {
         }),
       ),
     ]);
+    return true;
+  }
+
+  for (const field of [weightField, heightField, ageField, budgetField]) {
+    field.input.addEventListener('input', () => {
+      renderResult(false);
+    });
   }
 
   renderSexButtons();
-  renderResult();
+  renderResult(false);
 
   const ticketForm = createEl('form', {
     className: 'space-y-3.5 p-6 lg:col-span-7',
@@ -982,7 +1076,9 @@ function createSplitTicketCalculator(): HTMLElement {
     on: {
       submit: (e) => {
         e.preventDefault();
-        renderResult();
+        if (renderResult(true)) {
+          showToast({ message: 'Status gizi & alokasi 3 piring diperbarui!' });
+        }
       },
     },
     children: [
@@ -1183,11 +1279,19 @@ function createIndramayuPricesSection(): HTMLElement {
   let allItems: FoodPriceItem[] = [];
   const tableBody = createEl('tbody', { className: 'divide-y divide-slate-100 text-sm' });
   const filterWrap = createEl('div', { className: 'flex flex-wrap gap-1.5' });
+  const countSummaryEl = createEl('p', {
+    className: 'text-slate-500',
+    text: 'Menampilkan 8 komoditas acuan Kab. Indramayu.',
+  });
+  const viewAllLabelEl = createEl('span', { text: 'Lihat daftar lengkap komoditas' });
 
   function renderTable(): void {
-    const filtered = allItems
-      .filter((i) => (activeCat === 'semua' ? true : i.category === activeCat))
-      .slice(0, 8);
+    const filteredAll = allItems.filter((i) =>
+      activeCat === 'semua' ? true : i.category === activeCat,
+    );
+    const filtered = filteredAll.slice(0, 8);
+    countSummaryEl.textContent = `Menampilkan ${filtered.length} dari ${allItems.length} komoditas acuan Kab. Indramayu.`;
+    viewAllLabelEl.textContent = `Lihat daftar lengkap ${allItems.length} komoditas`;
 
     replaceContent(
       tableBody,
@@ -1312,18 +1416,12 @@ function createIndramayuPricesSection(): HTMLElement {
         createEl('div', {
           className: 'mt-4 flex flex-wrap items-center justify-between gap-2 text-xs',
           children: [
-            createEl('p', {
-              className: 'text-slate-500',
-              text: 'Menampilkan 8 dari 18 komoditas acuan Kab. Indramayu.',
-            }),
+            countSummaryEl,
             createEl('a', {
               className:
                 'inline-flex min-h-11 items-center gap-1 font-bold text-emerald-700 hover:underline',
               attrs: { href: './lokasi.html#harga-pangan' },
-              children: [
-                'Lihat daftar lengkap 18 komoditas',
-                createLucideIcon(ArrowRight, { size: 15 }),
-              ],
+              children: [viewAllLabelEl, createLucideIcon(ArrowRight, { size: 15 })],
             }),
           ],
         }),

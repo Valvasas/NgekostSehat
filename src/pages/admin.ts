@@ -35,6 +35,7 @@ import {
   createButton,
   createInputField,
   createSkeletonList,
+  showConfirmDialog,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
@@ -838,6 +839,15 @@ async function initPage(): Promise<void> {
                                             children: [createLucideIcon(Trash2, { size: 14 })],
                                             on: {
                                               click: async () => {
+                                                const ok = await showConfirmDialog({
+                                                  title: `Hapus ${place.name}?`,
+                                                  description:
+                                                    'Lokasi warung/pasar ini akan dihapus dari daftar moderasi dan direktori publik.',
+                                                  confirmLabel: 'Ya, hapus',
+                                                  cancelLabel: 'Batal',
+                                                  variant: 'danger',
+                                                });
+                                                if (!ok) return;
                                                 await deletePlaceAsAdmin(place.id);
                                                 showToast({ message: `${place.name} dihapus.` });
                                                 await refreshAllData();
@@ -992,6 +1002,15 @@ async function initPage(): Promise<void> {
                                       children: [createLucideIcon(Trash2, { size: 14 })],
                                       on: {
                                         click: async () => {
+                                          const ok = await showConfirmDialog({
+                                            title: `Hapus ${item.commodity}?`,
+                                            description:
+                                              'Data harga pangan acuan ini akan dihapus dari daftar komoditas Kab. Indramayu.',
+                                            confirmLabel: 'Ya, hapus',
+                                            cancelLabel: 'Batal',
+                                            variant: 'danger',
+                                          });
+                                          if (!ok) return;
                                           await deleteFoodPriceAsAdmin(item.id);
                                           showToast({ message: `${item.commodity} dihapus.` });
                                           await refreshAllData();
@@ -1193,6 +1212,15 @@ async function initPage(): Promise<void> {
                                       children: [createLucideIcon(Trash2, { size: 14 })],
                                       on: {
                                         click: async () => {
+                                          const ok = await showConfirmDialog({
+                                            title: `Hapus menu ${menu.name}?`,
+                                            description:
+                                              'Menu ini akan dihapus dari katalog rekomendasi harian.',
+                                            confirmLabel: 'Ya, hapus',
+                                            cancelLabel: 'Batal',
+                                            variant: 'danger',
+                                          });
+                                          if (!ok) return;
                                           await deleteMenuAsAdmin(menu.id);
                                           showToast({ message: `Menu ${menu.name} dihapus.` });
                                           await refreshAllData();
@@ -1326,6 +1354,15 @@ async function initPage(): Promise<void> {
           variant: 'secondary',
           icon: RotateCcw,
           onClick: async () => {
+            const ok = await showConfirmDialog({
+              title: 'Reset seluruh data demo?',
+              description:
+                'Semua perubahan warung, harga pangan, dan menu di sesi lokal akan dikembalikan ke data awal.',
+              confirmLabel: 'Ya, reset semua',
+              cancelLabel: 'Batal',
+              variant: 'danger',
+            });
+            if (!ok) return;
             resetDemoWorkspaceAsAdmin();
             showToast({ message: 'Data demo lokal dikembalikan ke kondisi awal.' });
             await refreshAllData();

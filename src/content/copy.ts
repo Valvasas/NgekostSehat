@@ -83,7 +83,7 @@ export const COPY = {
         label: 'Jatah sarapan, siang, dan malam dibagi otomatis tanpa pusing',
       },
       {
-        value: '33 menu · 18 bahan',
+        value: '39 menu · 24 bahan',
         label: 'Pilihan lauk kost dengan acuan harga eceran pasar nyata',
       },
       { value: 'Rp14–50rb', label: 'Fleksibel ngikutin tebal-tipisnya kiriman tiap hari' },

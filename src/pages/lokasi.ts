@@ -2,6 +2,7 @@ import '../styles/main.css';
 import {
   ArrowRight,
   Check,
+  Copy,
   ExternalLink,
   MapPin,
   Plus,
@@ -22,6 +23,7 @@ import {
   createInputField,
   createSiNasiIllustration,
   createSkeletonList,
+  showConfirmDialog,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
@@ -225,24 +227,41 @@ async function initPage(): Promise<void> {
             }),
             createEl('div', {
               className: 'flex flex-wrap items-center gap-1.5 pt-1',
-              children: cities.map((c) => {
-                const active = c.id === activeCityId;
-                return createEl('button', {
+              children: [
+                createEl('button', {
                   className:
                     'ui-tactile min-h-9 rounded-full px-3 text-[11px] cursor-pointer ' +
-                    (active
+                    (!activeCityId
                       ? 'border border-emerald-700 bg-emerald-700 font-bold text-white'
                       : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'),
                   attrs: { type: 'button' },
-                  text: `${c.name} ×${c.priceIndex}`,
+                  text: 'Semua Kota',
                   on: {
                     click: () => {
-                      activeCityId = c.id;
+                      activeCityId = '';
                       render();
                     },
                   },
-                });
-              }),
+                }),
+                ...cities.map((c) => {
+                  const active = c.id === activeCityId;
+                  return createEl('button', {
+                    className:
+                      'ui-tactile min-h-9 rounded-full px-3 text-[11px] cursor-pointer ' +
+                      (active
+                        ? 'border border-emerald-700 bg-emerald-700 font-bold text-white'
+                        : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'),
+                    attrs: { type: 'button' },
+                    text: `${c.name} ×${c.priceIndex}`,
+                    on: {
+                      click: () => {
+                        activeCityId = c.id;
+                        render();
+                      },
+                    },
+                  });
+                }),
+              ],
             }),
           ],
         }),
@@ -321,17 +340,38 @@ async function initPage(): Promise<void> {
             }),
             createEl('div', {
               className:
-                'mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs',
+                'mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs',
               children: [
                 createEl('span', {
                   className: 'font-semibold text-slate-700 tabular-nums',
                   text: place.priceRange,
                 }),
-                createEl('a', {
-                  className:
-                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-bold text-emerald-700 hover:bg-emerald-50',
-                  attrs: { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer' },
-                  children: ['Buka Maps', createLucideIcon(ExternalLink, { size: 14 })],
+                createEl('div', {
+                  className: 'flex items-center gap-1',
+                  children: [
+                    createEl('button', {
+                      className:
+                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer',
+                      attrs: { type: 'button', title: 'Salin alamat' },
+                      children: [createLucideIcon(Copy, { size: 13 }), 'Salin'],
+                      on: {
+                        click: async () => {
+                          try {
+                            await navigator.clipboard.writeText(`${place.name} — ${place.address}`);
+                            showToast({ message: `Alamat ${place.name} disalin!` });
+                          } catch {
+                            showToast({ message: place.address });
+                          }
+                        },
+                      },
+                    }),
+                    createEl('a', {
+                      className:
+                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-bold text-emerald-700 hover:bg-emerald-50',
+                      attrs: { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer' },
+                      children: ['Buka Maps', createLucideIcon(ExternalLink, { size: 14 })],
+                    }),
+                  ],
                 }),
               ],
             }),
@@ -345,7 +385,9 @@ async function initPage(): Promise<void> {
       children: [
         createLucideIcon(Search, { size: 14, className: 'text-slate-400' }),
         createEl('span', {
-          text: `Menampilkan ${filtered.length} lokasi terverifikasi di ${city?.name ?? 'Indramayu'} (indeks harga ×${city?.priceIndex ?? 1}).`,
+          text: city
+            ? `Menampilkan ${filtered.length} lokasi terverifikasi di ${city.name} (indeks harga ×${city.priceIndex}).`
+            : `Menampilkan ${filtered.length} lokasi terverifikasi di semua kota.`,
         }),
       ],
     });
@@ -717,7 +759,24 @@ async function initPage(): Promise<void> {
             createButton({
               label: 'Batal',
               variant: 'ghost',
-              onClick: () => {
+              onClick: async () => {
+                const hasTyped = Boolean(
+                  nameField.input.value.trim() ||
+                  addressField.input.value.trim() ||
+                  priceField.input.value.trim() ||
+                  notesTextarea.value.trim(),
+                );
+                if (hasTyped) {
+                  const ok = await showConfirmDialog({
+                    title: 'Batalkan pengisian form?',
+                    description:
+                      'Data warung yang sudah kamu ketik belum terkirim dan akan hilang.',
+                    confirmLabel: 'Ya, batalkan',
+                    cancelLabel: 'Lanjut isi',
+                    variant: 'danger',
+                  });
+                  if (!ok) return;
+                }
                 viewMode = 'list';
                 render();
               },

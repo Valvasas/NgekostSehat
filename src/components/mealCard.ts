@@ -12,6 +12,7 @@ import {
 } from 'lucide';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
+import { getMenuPhoto } from '../lib/foodPhotos';
 import { formatKalori, formatRupiah } from '../lib/format';
 import type { PlannedMenuSlot, PlanSlotType } from '../types/domain';
 
@@ -31,22 +32,40 @@ const SLOT_ICONS = {
 };
 
 /**
- * Kartu Menu Inti (`F-02`) sesuai Figma `CARD / MEAL` dan standar Anti-Slop:
+ * Kartu Menu Inti dengan foto makanan nyata (real food photography) + bingkai sketsa khas NgekosSehat:
+ * - Thumbnail foto nyata 72×72 di kiri agar menggugah selera tanpa merusak identitas sketchy
  * - Tepat 3 metadata pill netral (`kkal`, `g protein`, mode masak)
- * - Tidak ada spam badge kuning `Data contoh` di setiap kartu
- * - Tautan kontekstual: `Tempat beli` (untuk beli jadi) atau `Lihat resep` (untuk masak sendiri)
- * - Centang verifikasi ringkas hanya bila harga menu sudah dikalibrasi pasar lokal
+ * - Semua menu (masak sendiri & beli jadi) bisa dibuka detail gizi/bahannya, plus akses cepat ke lokasi
  */
 export function createMealCard(options: MealCardOptions): HTMLElement {
   const { slotData } = options;
   const { menu, slot, allocatedBudgetIdr, effectivePriceIdr } = slotData;
   const isEaten = Boolean(options.isEaten);
   const isBuyReady = menu.tags.includes('beli_jadi');
+  const photo = getMenuPhoto(menu);
 
-  const slotIconBadge = createEl('div', {
+  const imgEl = document.createElement('img');
+  imgEl.src = photo.src;
+  imgEl.alt = photo.alt;
+  imgEl.loading = 'lazy';
+  imgEl.decoding = 'async';
+  imgEl.className = 'h-full w-full object-cover';
+
+  const photoThumb = createEl('button', {
     className:
-      'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-slate-50 text-slate-900',
-    children: [createLucideIcon(SLOT_ICONS[slot], { size: 19 })],
+      'ui-tactile relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl border-[1.5px] border-slate-900 bg-slate-100 cursor-pointer',
+    attrs: { type: 'button', 'aria-label': `Lihat detail ${menu.name}` },
+    children: [
+      imgEl,
+      createEl('span', {
+        className:
+          'absolute right-1 bottom-1 flex h-5 w-5 items-center justify-center rounded-md border border-slate-900 bg-white/95 text-slate-900',
+        children: [createLucideIcon(SLOT_ICONS[slot], { size: 11 })],
+      }),
+    ],
+    on: {
+      click: () => options.onSeeRecipe?.(slotData),
+    },
   });
 
   const overlineRow = createEl('div', {
@@ -82,7 +101,7 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
       createEl('div', {
         className: 'flex min-w-0 items-start gap-3',
         children: [
-          slotIconBadge,
+          photoThumb,
           createEl('div', { className: 'min-w-0', children: [overlineRow, titleEl] }),
         ],
       }),
@@ -119,26 +138,31 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
 
   const divider = createEl('div', { className: 'my-3 border-t border-dashed border-slate-200' });
 
-  const leftAction = isBuyReady
-    ? createEl('a', {
+  const leftAction = createEl('div', {
+    className: 'flex flex-wrap items-center gap-1',
+    children: [
+      createEl('button', {
         className:
-          'ui-tactile inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50',
-        attrs: { href: './lokasi.html' },
+          'ui-tactile inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer',
+        attrs: { type: 'button' },
         children: [
-          createLucideIcon(MapPin, { size: 15 }),
-          COPY.actions.whereToBuy,
+          isBuyReady ? 'Detail & porsi' : COPY.actions.seeRecipe,
           createLucideIcon(ChevronRight, { size: 15 }),
         ],
-      })
-    : createEl('button', {
-        className:
-          'ui-tactile inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer',
-        attrs: { type: 'button' },
-        children: [COPY.actions.seeRecipe, createLucideIcon(ChevronRight, { size: 15 })],
         on: {
           click: () => options.onSeeRecipe?.(slotData),
         },
-      });
+      }),
+      isBuyReady
+        ? createEl('a', {
+            className:
+              'ui-tactile inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+            attrs: { href: './lokasi.html' },
+            children: [createLucideIcon(MapPin, { size: 13 }), COPY.actions.whereToBuy],
+          })
+        : null,
+    ],
+  });
 
   const swapBtn = createEl('button', {
     className:

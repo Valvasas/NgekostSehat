@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { ArrowRight, Check, LogOut, ShieldCheck } from 'lucide';
+import { ArrowRight, BarChart3, Check, LogOut, ShieldCheck } from 'lucide';
 import { getCurrentUser, signInAsDemoJudge, signOut } from '../api/auth';
 import { fetchCities } from '../api/menus';
 import { fetchMyProfile, upsertMyProfile } from '../api/profile';
@@ -10,6 +10,7 @@ import {
   createInputField,
   createSiNasiIllustration,
   createSkeletonList,
+  showConfirmDialog,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
@@ -343,6 +344,7 @@ async function initPage(): Promise<void> {
         }
 
         clearGuestDraft();
+        isDirty = false;
         navigateTo('./hasil.html');
       },
     },
@@ -405,6 +407,19 @@ async function initPage(): Promise<void> {
     ],
   });
 
+  let isDirty = false;
+  formEl.addEventListener('input', () => {
+    isDirty = true;
+  });
+  formEl.addEventListener('change', () => {
+    isDirty = true;
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (!isDirty) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
   const leftAside = createEl('div', {
     className: 'space-y-4 lg:col-span-4',
     children: [
@@ -433,6 +448,14 @@ async function initPage(): Promise<void> {
             className: 'mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600',
             text: COPY.brand.disclaimer,
           }),
+          existing
+            ? createEl('a', {
+                className:
+                  'ui-tactile mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100',
+                attrs: { href: './hasil.html' },
+                children: [createLucideIcon(BarChart3, { size: 15 }), 'Lihat Hasil Status Gizi'],
+              })
+            : null,
         ],
       }),
       createEl('section', {
@@ -477,6 +500,17 @@ async function initPage(): Promise<void> {
                 icon: LogOut,
                 fullWidth: true,
                 onClick: async () => {
+                  const ok = await showConfirmDialog({
+                    title: 'Yakin mau keluar & ganti akun?',
+                    description: isDirty
+                      ? 'Ada perubahan profil yang belum disimpan. Keluar sekarang akan membuang perubahan yang belum disimpan.'
+                      : 'Sesi aktifmu akan ditutup. Catatan makan dan profilmu tetap tersimpan aman.',
+                    confirmLabel: 'Ya, keluar',
+                    cancelLabel: 'Tetap di sini',
+                    variant: 'danger',
+                  });
+                  if (!ok) return;
+                  isDirty = false;
                   await signOut();
                   navigateTo('./masuk.html');
                 },

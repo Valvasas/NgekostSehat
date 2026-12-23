@@ -3,7 +3,9 @@ export { createBadge, createImtBadge, createVerificationBadge, type BadgeTone } 
 export { createBottomNav, type NavTabKey } from './bottomNav';
 export { createButton, type ButtonOptions, type ButtonVariant, type ManagedButton } from './button';
 export { createChip, type ChipOptions } from './chip';
+export { showConfirmDialog, type ConfirmDialogOptions } from './confirmDialog';
 export { createEmptyState, type EmptyStateOptions } from './emptyState';
+export { startGuidedTour, type GuidedTourOptions, type TourStep } from './guidedTour';
 export { createAppHeader, type AppHeaderOptions } from './header';
 export {
   createBuTiniAvatar,

@@ -9,9 +9,9 @@ import {
   Tooltip,
   type Plugin,
 } from 'chart.js';
-import { ArrowRight, Award, Check, Circle, Download, Flame, Trash2, Wallet, X } from 'lucide';
+import { ArrowRight, Award, Check, Circle, Download, Flame, Plus, Trash2, Wallet, X } from 'lucide';
 import { getCurrentUser, signInAsDemoJudge } from '../api/auth';
-import { deleteMyMealLog, fetchMyMealLogs } from '../api/logs';
+import { deleteMyMealLog, fetchMyMealLogs, upsertMyMealLog } from '../api/logs';
 import { fetchCities, fetchMenusByCity } from '../api/menus';
 import { fetchMyProfile } from '../api/profile';
 import {
@@ -19,18 +19,20 @@ import {
   createBadge,
   createButton,
   createEmptyState,
+  createInputField,
   createLulusTanggalTuaStamp,
   createSiNasiIllustration,
   createSkeletonList,
+  showConfirmDialog,
   showToast,
 } from '../components';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { navigateTo } from '../lib/storage';
 import { formatKalori, formatRupiah, toLocalISODate } from '../lib/format';
-import { animateNumber } from '../lib/motion';
+import { animateNumber, triggerErrorShake } from '../lib/motion';
 import { calculateDailyBudget, calculateNutritionProfile } from '../services';
-import type { MealLog, MenuItem, PlanSlotType } from '../types/domain';
+import type { MealLog, MealType, MenuItem, PlanSlotType } from '../types/domain';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -588,23 +590,201 @@ async function initPage(): Promise<void> {
       ],
     });
 
-    // Checklist 3 slot hari ini (tercatat maupun belum tercatat)
+    function openManualLogModal(): void {
+      let mealType: MealType = 'camilan';
+      const priceField = createInputField({
+        id: 'manual-price',
+        name: 'priceIdr',
+        label: 'Harga yang dibayar',
+        type: 'number',
+        value: '10000',
+        prefix: 'Rp',
+        min: 0,
+        step: 500,
+        inputMode: 'numeric',
+      });
+      const kcalField = createInputField({
+        id: 'manual-kcal',
+        name: 'kcal',
+        label: 'Estimasi kalori',
+        type: 'number',
+        value: '450',
+        unit: 'kkal',
+        min: 50,
+        max: 2500,
+        step: 50,
+        inputMode: 'numeric',
+      });
+
+      const slotSelect = createEl('select', {
+        id: 'manual-slot',
+        className:
+          'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
+        children: (['sarapan', 'siang', 'malam', 'camilan'] as MealType[]).map((s) =>
+          createEl('option', {
+            attrs: { value: s, selected: s === mealType ? true : undefined },
+            text: COPY.mealSlotLabels[s],
+          }),
+        ),
+        on: {
+          change: () => {
+            mealType = slotSelect.value as MealType;
+          },
+        },
+      });
+
+      const closeBtn = createEl('button', {
+        className:
+          'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer',
+        attrs: { type: 'button', 'aria-label': COPY.actions.close },
+        children: [createLucideIcon(X, { size: 16 })],
+        on: { click: () => replaceContent(modalMount, []) },
+      });
+
+      const saveBtn = createButton({
+        label: 'Simpan Catatan',
+        variant: 'primary',
+        type: 'submit',
+        fullWidth: true,
+      });
+
+      const form = createEl('form', {
+        className: 'mt-4 space-y-3.5',
+        attrs: { novalidate: '' },
+        on: {
+          submit: async (e) => {
+            e.preventDefault();
+            priceField.setError(null);
+            kcalField.setError(null);
+            const priceIdr = Number(priceField.input.value);
+            const kcal = Number(kcalField.input.value);
+            if (!Number.isFinite(priceIdr) || priceIdr < 0) {
+              priceField.setError('Harga minimal Rp0.');
+              triggerErrorShake(form);
+              return;
+            }
+            if (!Number.isFinite(kcal) || kcal < 50 || kcal > 3000) {
+              kcalField.setError('Kalori antara 50–3000 kkal.');
+              triggerErrorShake(form);
+              return;
+            }
+            saveBtn.setLoading(true, 'Menyimpan...');
+            const res = await upsertMyMealLog({
+              logDate: todayStr,
+              mealType,
+              menuId: null,
+              priceIdr,
+              kcal,
+            });
+            saveBtn.setLoading(false);
+            if (res.error || !res.data) {
+              showToast({ message: res.error ?? COPY.errors.unknown });
+              return;
+            }
+            const created = res.data;
+            logs = [
+              ...logs.filter((l) => !(l.logDate === todayStr && l.mealType === mealType)),
+              created,
+            ];
+            replaceContent(modalMount, []);
+            renderDashboard();
+            showToast({
+              message: `Catatan manual ${COPY.mealSlotLabels[mealType]} tersimpan · ${formatRupiah(priceIdr)}`,
+            });
+          },
+        },
+        children: [
+          createEl('div', {
+            children: [
+              createEl('label', {
+                className: 'block text-sm font-semibold text-slate-900',
+                attrs: { for: 'manual-slot' },
+                text: 'Waktu makan',
+              }),
+              slotSelect,
+            ],
+          }),
+          priceField.wrapper,
+          kcalField.wrapper,
+          saveBtn,
+        ],
+      });
+
+      const card = createEl('div', {
+        className:
+          'anim-sheet-up relative w-full max-w-md rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 shadow-2xl',
+        attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'manual-log-title' },
+        children: [
+          createEl('div', {
+            className: 'flex items-start justify-between gap-2',
+            children: [
+              createEl('div', {
+                children: [
+                  createEl('h2', {
+                    id: 'manual-log-title',
+                    className: 'text-lg font-extrabold text-slate-900',
+                    text: 'Catat Makan Manual',
+                  }),
+                  createEl('p', {
+                    className: 'text-xs text-slate-500',
+                    text: 'Makan atau jajan di luar paket? Catat di sini biar grafik 7 hari tetap akurat.',
+                  }),
+                ],
+              }),
+              closeBtn,
+            ],
+          }),
+          form,
+        ],
+      });
+
+      const backdrop = createEl('div', {
+        className:
+          'anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4',
+        on: {
+          click: (e) => {
+            if (e.target === backdrop) replaceContent(modalMount, []);
+          },
+          keydown: (e) => {
+            if ((e as KeyboardEvent).key === 'Escape') replaceContent(modalMount, []);
+          },
+        },
+        children: [card],
+      });
+
+      replaceContent(modalMount, [backdrop]);
+      closeBtn.focus();
+    }
+
+    // Checklist 3 slot hari ini (tercatat maupun belum tercatat) + tombol Catat Manual
     const slotsOrder: PlanSlotType[] = ['sarapan', 'siang', 'malam'];
     const checklistCard = createEl('section', {
       className: 'rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5',
       children: [
         createEl('div', {
-          className: 'flex items-center justify-between gap-2',
+          className: 'flex flex-wrap items-center justify-between gap-2',
           children: [
             createEl('h2', {
               className: 'text-base font-extrabold text-slate-900',
               text: 'Checklist piring hari ini',
             }),
-            createEl('a', {
-              className:
-                'inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline',
-              attrs: { href: './beranda.html' },
-              children: ['Atur di Beranda', createLucideIcon(ArrowRight, { size: 13 })],
+            createEl('div', {
+              className: 'flex items-center gap-2',
+              children: [
+                createEl('button', {
+                  className:
+                    'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer',
+                  attrs: { type: 'button' },
+                  children: [createLucideIcon(Plus, { size: 13 }), 'Catat Manual'],
+                  on: { click: openManualLogModal },
+                }),
+                createEl('a', {
+                  className:
+                    'inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700 hover:underline',
+                  attrs: { href: './beranda.html' },
+                  children: ['Beranda', createLucideIcon(ArrowRight, { size: 13 })],
+                }),
+              ],
             }),
           ],
         }),
@@ -690,6 +870,14 @@ async function initPage(): Promise<void> {
                   children: [createLucideIcon(Trash2, { size: 15 })],
                   on: {
                     click: async () => {
+                      const ok = await showConfirmDialog({
+                        title: 'Hapus catatan makan ini?',
+                        description: `Catatan "${menuName}" (${formatRupiah(log.priceIdr)}) akan dihapus dari jurnal hari ini.`,
+                        confirmLabel: 'Ya, hapus',
+                        cancelLabel: 'Batal',
+                        variant: 'danger',
+                      });
+                      if (!ok) return;
                       await deleteMyMealLog(log.id);
                       logs = logs.filter((l) => l.id !== log.id);
                       renderDashboard();

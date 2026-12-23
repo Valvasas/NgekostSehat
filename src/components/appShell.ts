@@ -5,6 +5,7 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
 import { navigateTo } from '../lib/storage';
 import { createBottomNav, type NavTabKey } from './bottomNav';
+import { showConfirmDialog } from './confirmDialog';
 import { createSiNasiIllustration } from './illustrations';
 
 export interface AppShellOptions {
@@ -149,17 +150,36 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
         className: 'mt-4 border-t border-slate-200 pt-4',
         children: [
           createEl('div', {
-            className: 'flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5',
+            className: 'flex items-center gap-2 rounded-xl bg-slate-50 p-2',
             children: [
-              userInitialEl,
-              createEl('div', { className: 'min-w-0 flex-1', children: [userNameEl, userRoleEl] }),
+              createEl('a', {
+                className:
+                  'ui-tactile flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-white',
+                attrs: { href: './profil-gizi.html', title: 'Buka Profil Gizi' },
+                children: [
+                  userInitialEl,
+                  createEl('div', {
+                    className: 'min-w-0 flex-1',
+                    children: [userNameEl, userRoleEl],
+                  }),
+                ],
+              }),
               createEl('button', {
                 className:
-                  'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-red-600 cursor-pointer',
+                  'ui-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-red-600 cursor-pointer',
                 attrs: { type: 'button', 'aria-label': 'Keluar akun', title: 'Keluar akun' },
                 children: [createLucideIcon(LogOut, { size: 16 })],
                 on: {
                   click: async () => {
+                    const ok = await showConfirmDialog({
+                      title: 'Yakin mau keluar akun?',
+                      description:
+                        'Sesi aktifmu akan ditutup. Tenang, catatan makan dan profil gizimu tetap aman tersimpan.',
+                      confirmLabel: 'Ya, keluar',
+                      cancelLabel: 'Tetap di sini',
+                      variant: 'danger',
+                    });
+                    if (!ok) return;
                     await signOut();
                     navigateTo('./masuk.html');
                   },
