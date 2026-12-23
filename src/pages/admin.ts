@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Check,
   Lock,
+  Megaphone,
   Pencil,
   Plus,
   RotateCcw,
@@ -20,8 +21,10 @@ import {
   deletePlaceAsAdmin,
   fetchAllMenusForAdmin,
   fetchAllPlacesForAdmin,
+  fetchPriceReportsForAdmin,
+  moderatePriceReportAsAdmin,
   resetDemoWorkspaceAsAdmin,
-  saveFoodPriceAsAdmin,
+  saveFoodPriceWithCalibrationAsAdmin,
   saveMenuAsAdmin,
   setPlaceStatusAsAdmin,
   toggleMenuVerifiedAsAdmin,
@@ -42,10 +45,12 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { formatKalori, formatRupiah } from '../lib/format';
 import { triggerErrorShake } from '../lib/motion';
+import { calculateSuggestedPortionPrice, previewCommodityPriceImpact } from '../services';
 import type {
   City,
   FoodCommodityCategory,
   FoodPriceItem,
+  FoodPriceReport,
   MealType,
   MenuItem,
   Place,
@@ -142,11 +147,12 @@ async function initPage(): Promise<void> {
     return;
   }
 
-  const [citiesRes, placesRes, pricesRes, menusRes] = await Promise.all([
+  const [citiesRes, placesRes, pricesRes, menusRes, reportsRes] = await Promise.all([
     fetchCities(),
     fetchAllPlacesForAdmin(),
     fetchFoodPrices(),
     fetchAllMenusForAdmin(),
+    fetchPriceReportsForAdmin(),
   ]);
 
   const cities: City[] = citiesRes.data ?? [];
@@ -154,6 +160,7 @@ async function initPage(): Promise<void> {
   let places: Place[] = placesRes.data ?? [];
   let foodPrices: FoodPriceItem[] = pricesRes.data ?? [];
   let menus: MenuItem[] = menusRes.data ?? [];
+  let priceReports: FoodPriceReport[] = reportsRes.data ?? [];
 
   let activeTab: AdminTab = 'places';
   let placeFilter: 'semua' | 'pending' | 'approved' = 'semua';
@@ -170,14 +177,16 @@ async function initPage(): Promise<void> {
   }
 
   async function refreshAllData(): Promise<void> {
-    const [pRes, fRes, mRes] = await Promise.all([
+    const [pRes, fRes, mRes, rRes] = await Promise.all([
       fetchAllPlacesForAdmin(),
       fetchFoodPrices(),
       fetchAllMenusForAdmin(),
+      fetchPriceReportsForAdmin(),
     ]);
     if (pRes.data) places = pRes.data;
     if (fRes.data) foodPrices = fRes.data;
     if (mRes.data) menus = mRes.data;
+    if (rRes.data) priceReports = rRes.data;
     render();
   }
 
@@ -391,8 +400,45 @@ async function initPage(): Promise<void> {
       ),
     });
 
+    const impactHintEl = createEl('div', {
+      className:
+        'rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-slate-700',
+      text: existing
+        ? 'Ubah harga pasar untuk melihat berapa menu yang otomatis terkalibrasi ulang.'
+        : 'Komoditas baru akan langsung tampil di tabel patokan harga publik.',
+    });
+
+    if (existing) {
+      const updateCalibrationHint = (): void => {
+        const nextPrice = Number(priceField.input.value);
+        if (!Number.isFinite(nextPrice) || nextPrice <= 0) return;
+        const suggestedPortion = calculateSuggestedPortionPrice({
+          oldMarketPriceIdr: existing.priceIdr,
+          oldPortionPriceIdr: existing.portionPriceIdr,
+          newMarketPriceIdr: nextPrice,
+        });
+        portionPriceField.input.value = String(suggestedPortion);
+        const impact = previewCommodityPriceImpact({
+          menus,
+          commodity: existing,
+          newMarketPriceIdr: nextPrice,
+        });
+        if (impact.affectedMenuCount > 0 && nextPrice !== existing.priceIdr) {
+          const dir = impact.avgDeltaIdr > 0 ? 'naik' : impact.avgDeltaIdr < 0 ? 'turun' : 'tetap';
+          impactHintEl.textContent = `Simulasi what-if: ${impact.affectedMenuCount} menu otomatis dikalibrasi (rata-rata ${dir} ${formatRupiah(Math.abs(impact.avgDeltaIdr))}/porsi).`;
+        } else if (impact.affectedMenuCount > 0) {
+          impactHintEl.textContent = `${impact.affectedMenuCount} menu memakai bahan ini (contoh: ${impact.sampleMenuNames.join(', ')}).`;
+        } else {
+          impactHintEl.textContent =
+            'Belum ada menu katalog yang memakai komoditas ini secara langsung.';
+        }
+      };
+      priceField.input.addEventListener('input', updateCalibrationHint);
+      updateCalibrationHint();
+    }
+
     const submitBtn = createButton({
-      label: existing ? 'Simpan Perubahan Harga' : 'Tambah Komoditas Pangan',
+      label: existing ? 'Simpan & Kalibrasi Menu' : 'Tambah Komoditas Pangan',
       variant: 'primary',
       type: 'submit',
       fullWidth: true,
@@ -415,7 +461,7 @@ async function initPage(): Promise<void> {
             return;
           }
           submitBtn.setLoading(true, 'Menyimpan...');
-          const res = await saveFoodPriceAsAdmin({
+          const res = await saveFoodPriceWithCalibrationAsAdmin({
             id: existing?.id,
             cityId: existing?.cityId ?? defaultCityId,
             commodity,
@@ -429,12 +475,18 @@ async function initPage(): Promise<void> {
             referenceNote: noteField.input.value.trim(),
           });
           submitBtn.setLoading(false);
-          if (res.error) {
-            showToast({ message: res.error });
+          if (res.error || !res.data) {
+            showToast({ message: res.error ?? COPY.errors.unknown });
             return;
           }
           closeModal();
-          showToast({ message: `Harga ${commodity} disimpan.` });
+          const count = res.data.affectedMenuCount;
+          showToast({
+            message:
+              count > 0
+                ? `Harga ${commodity} disimpan & ${count} menu otomatis terkalibrasi!`
+                : `Harga ${commodity} disimpan.`,
+          });
           await refreshAllData();
         },
       },
@@ -460,6 +512,7 @@ async function initPage(): Promise<void> {
           className: 'grid gap-3 sm:grid-cols-3',
           children: [priceField.wrapper, portionAmtField.wrapper, portionPriceField.wrapper],
         }),
+        impactHintEl,
         sourceField.wrapper,
         noteField.wrapper,
         submitBtn,
@@ -876,10 +929,138 @@ async function initPage(): Promise<void> {
     const filtered = foodPrices.filter((f) =>
       foodCatFilter === 'semua' ? true : f.category === foodCatFilter,
     );
+    const pendingReports = priceReports.filter((r) => r.status === 'pending');
+
+    const reportsQueueCard =
+      pendingReports.length > 0
+        ? createEl('section', {
+            className: 'sketch-card-amber rounded-2xl bg-amber-50/70 p-4 space-y-3',
+            children: [
+              createEl('div', {
+                className: 'flex flex-wrap items-center justify-between gap-2',
+                children: [
+                  createEl('div', {
+                    className: 'flex items-center gap-2',
+                    children: [
+                      createLucideIcon(Megaphone, { size: 17, className: 'text-amber-700' }),
+                      createEl('h3', {
+                        className: 'text-sm font-extrabold text-slate-900',
+                        text: 'Antrean Laporan Harga Mahasiswa',
+                      }),
+                    ],
+                  }),
+                  createBadge(`${pendingReports.length} menunggu cek`, 'amber'),
+                ],
+              }),
+              createEl('div', {
+                className: 'space-y-2.5',
+                children: pendingReports.map((report) => {
+                  const targetCommodity = foodPrices.find((f) => f.id === report.foodPriceId);
+                  const deltaPrice = report.reportedPriceIdr - report.oldPriceIdr;
+                  const impact = targetCommodity
+                    ? previewCommodityPriceImpact({
+                        menus,
+                        commodity: targetCommodity,
+                        newMarketPriceIdr: report.reportedPriceIdr,
+                      })
+                    : { affectedMenuCount: 0, sampleMenuNames: [], avgDeltaIdr: 0 };
+
+                  return createEl('div', {
+                    className:
+                      'flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3.5 sm:flex-row sm:items-center',
+                    children: [
+                      createEl('div', {
+                        className: 'min-w-0 space-y-1',
+                        children: [
+                          createEl('div', {
+                            className: 'flex flex-wrap items-center gap-2',
+                            children: [
+                              createEl('p', {
+                                className: 'text-sm font-extrabold text-slate-900',
+                                text: report.commodity,
+                              }),
+                              createBadge(
+                                `${deltaPrice >= 0 ? '+' : ''}${formatRupiah(deltaPrice)}`,
+                                deltaPrice > 0 ? 'red' : 'emerald',
+                              ),
+                            ],
+                          }),
+                          createEl('p', {
+                            className: 'text-xs font-semibold text-slate-700 tabular-nums',
+                            text: `${formatRupiah(report.oldPriceIdr)} → ${formatRupiah(report.reportedPriceIdr)}/${report.unit} · ${report.marketSource}`,
+                          }),
+                          createEl('p', {
+                            className: 'text-[11px] text-slate-600',
+                            text: `${report.reporterName}: “${report.note}”`,
+                          }),
+                          createEl('p', {
+                            className: 'text-[11px] font-bold text-emerald-700',
+                            text:
+                              impact.affectedMenuCount > 0
+                                ? `Mengkalibrasi otomatis ${impact.affectedMenuCount} menu katalog`
+                                : 'Menyimpan pembaruan harga bahan acuan',
+                          }),
+                        ],
+                      }),
+                      createEl('div', {
+                        className: 'flex shrink-0 flex-wrap items-center gap-2',
+                        children: [
+                          createEl('button', {
+                            className:
+                              'ui-tactile inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer',
+                            attrs: { type: 'button' },
+                            children: [
+                              createLucideIcon(Check, { size: 14 }),
+                              'Setujui & Kalibrasi',
+                            ],
+                            on: {
+                              click: async () => {
+                                const res = await moderatePriceReportAsAdmin(report.id, 'approved');
+                                if (res.error || !res.data) {
+                                  showToast({ message: res.error ?? COPY.errors.unknown });
+                                  return;
+                                }
+                                const affected = res.data.affectedMenuCount;
+                                showToast({
+                                  message: `Disetujui! Harga ${report.commodity} diperbarui & ${affected} menu otomatis terkalibrasi.`,
+                                });
+                                await refreshAllData();
+                              },
+                            },
+                          }),
+                          createEl('button', {
+                            className:
+                              'ui-tactile inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-red-50 hover:text-red-700 cursor-pointer',
+                            attrs: { type: 'button' },
+                            text: 'Tolak',
+                            on: {
+                              click: async () => {
+                                const res = await moderatePriceReportAsAdmin(report.id, 'rejected');
+                                if (res.error) {
+                                  showToast({ message: res.error });
+                                  return;
+                                }
+                                showToast({
+                                  message: `Laporan harga ${report.commodity} ditolak.`,
+                                });
+                                await refreshAllData();
+                              },
+                            },
+                          }),
+                        ],
+                      }),
+                    ],
+                  });
+                }),
+              }),
+            ],
+          })
+        : null;
 
     return createEl('div', {
       className: 'space-y-4',
       children: [
+        reportsQueueCard,
         createEl('div', {
           className: 'flex flex-wrap items-center justify-between gap-3',
           children: [
@@ -1247,6 +1428,8 @@ async function initPage(): Promise<void> {
 
   function render(): void {
     const pendingCount = places.filter((p) => p.status === 'pending').length;
+    const pendingReportsCount = priceReports.filter((r) => r.status === 'pending').length;
+    const totalPending = pendingCount + pendingReportsCount;
     const approvedCount = places.filter((p) => p.status === 'approved').length;
     const verifiedMenusCount = menus.filter((m) => m.verified).length;
 
@@ -1260,10 +1443,10 @@ async function initPage(): Promise<void> {
           tone: 'emerald',
         },
         {
-          label: 'WARUNG MENUNGGU CEK',
-          value: String(pendingCount),
-          hint: 'Siap dimoderasi tim',
-          tone: pendingCount > 0 ? 'amber' : 'neutral',
+          label: 'ANTREAN MODERASI',
+          value: String(totalPending),
+          hint: `${pendingCount} warung · ${pendingReportsCount} laporan harga`,
+          tone: totalPending > 0 ? 'amber' : 'neutral',
         },
         {
           label: 'BAHAN PANGAN INDRAMAYU',
@@ -1316,7 +1499,12 @@ async function initPage(): Promise<void> {
                 icon: Store,
                 badge: pendingCount > 0 ? String(pendingCount) : undefined,
               },
-              { key: 'prices', label: 'Harga Pangan Indramayu', icon: ShoppingBasket },
+              {
+                key: 'prices',
+                label: 'Harga Pangan Indramayu',
+                icon: ShoppingBasket,
+                badge: pendingReportsCount > 0 ? String(pendingReportsCount) : undefined,
+              },
               { key: 'menus', label: 'Verifikasi Menu', icon: Utensils },
             ] as const
           ).map((tab) => {

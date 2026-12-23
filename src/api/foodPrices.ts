@@ -1,7 +1,8 @@
 import { getSupabaseClient, toFriendlyErrorMessage } from '../lib/supabase';
 import type { Database } from '../types/db';
-import type { ApiResult, FoodPriceItem } from '../types/domain';
-import { getLocalFoodPrices } from './localStore';
+import type { ApiResult, FoodPriceItem, FoodPriceReport } from '../types/domain';
+import { getCurrentUser } from './auth';
+import { addLocalPriceReport, getLocalFoodPrices } from './localStore';
 
 type FoodPriceRow = Database['public']['Tables']['food_prices']['Row'];
 
@@ -59,4 +60,39 @@ export async function fetchFoodPrices(cityId?: string): Promise<ApiResult<FoodPr
       fromCache: true,
     };
   }
+}
+
+/**
+ * Mengirim laporan perubahan harga pasar dari mahasiswa ke antrean verifikasi Admin.
+ * Pada mode demo lokal (tanpa Supabase), tersimpan di penyimpanan perangkat agar alur
+ * crowdsourcing -> moderasi -> kalibrasi menu otomatis langsung bisa didemokan.
+ */
+export async function submitFoodPriceReport(input: {
+  foodPriceId: string;
+  reportedPriceIdr: number;
+  marketSource: string;
+  reporterName?: string;
+  note?: string;
+}): Promise<ApiResult<FoodPriceReport>> {
+  if (!Number.isFinite(input.reportedPriceIdr) || input.reportedPriceIdr <= 0) {
+    return { data: null, error: 'Masukkan harga pantauan yang valid (> Rp0).' };
+  }
+
+  const userRes = await getCurrentUser();
+  const reporterName =
+    input.reporterName?.trim() || userRes.data?.displayName || userRes.data?.email || 'Mahasiswa';
+
+  const created = addLocalPriceReport({
+    foodPriceId: input.foodPriceId,
+    reportedPriceIdr: input.reportedPriceIdr,
+    marketSource: input.marketSource,
+    reporterName,
+    note: input.note ?? '',
+  });
+
+  if (!created) {
+    return { data: null, error: 'Komoditas tidak ditemukan atau harga belum valid.' };
+  }
+
+  return { data: created, error: null };
 }

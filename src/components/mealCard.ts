@@ -14,7 +14,9 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
 import { getMenuPhoto } from '../lib/foodPhotos';
 import { formatKalori, formatRupiah } from '../lib/format';
+import { isRiceCookerFriendlyCookMenu } from '../services';
 import type { PlannedMenuSlot, PlanSlotType } from '../types/domain';
+import { createBadge } from './badge';
 
 export interface MealCardOptions {
   slotData: PlannedMenuSlot;
@@ -34,7 +36,7 @@ const SLOT_ICONS = {
 /**
  * Kartu Menu Inti dengan foto makanan nyata (real food photography) + bingkai sketsa khas NgekosSehat:
  * - Thumbnail foto nyata 72×72 di kiri agar menggugah selera tanpa merusak identitas sketchy
- * - Tepat 3 metadata pill netral (`kkal`, `g protein`, mode masak)
+ * - Metadata pill netral (`kkal`, `g protein`, mode masak) + penanda `Bisa Rice Cooker` bila relevan
  * - Semua menu (masak sendiri & beli jadi) bisa dibuka detail gizi/bahannya, plus akses cepat ke lokasi
  */
 export function createMealCard(options: MealCardOptions): HTMLElement {
@@ -42,6 +44,7 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
   const { menu, slot, allocatedBudgetIdr, effectivePriceIdr } = slotData;
   const isEaten = Boolean(options.isEaten);
   const isBuyReady = menu.tags.includes('beli_jadi');
+  const riceCookerOk = isRiceCookerFriendlyCookMenu(menu);
   const photo = getMenuPhoto(menu);
 
   const imgEl = document.createElement('img');
@@ -109,7 +112,7 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
     ],
   });
 
-  // Maksimal 3 metadata pill bersih (1-to-3 rule)
+  // Maksimal 3 metadata pill bersih (1-to-3 rule) + indikator rice cooker khusus menu masak
   const metaPills = createEl('div', {
     className: 'mt-3 flex flex-wrap items-center gap-1.5',
     children: [
@@ -133,6 +136,7 @@ export function createMealCard(options: MealCardOptions): HTMLElement {
         className: 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700',
         text: isBuyReady ? COPY.badges.beliJadi : COPY.badges.masakSendiri,
       }),
+      riceCookerOk ? createBadge('Bisa Rice Cooker', 'sky') : null,
     ],
   });
 

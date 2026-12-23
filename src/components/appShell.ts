@@ -1,12 +1,32 @@
-import { House, LogOut, MapPin, ShieldCheck, User, Utensils, Wallet, type IconNode } from 'lucide';
-import { fetchPendingPlacesCount } from '../api/admin';
+import {
+  Download,
+  House,
+  LogOut,
+  MapPin,
+  ShieldCheck,
+  User,
+  Utensils,
+  Wallet,
+  WifiOff,
+  type IconNode,
+} from 'lucide';
+import { fetchPendingModerationCount } from '../api/admin';
 import { getCurrentUser, isDemoFallbackMode, signOut } from '../api/auth';
 import { COPY } from '../content/copy';
 import { createEl, createLucideIcon } from '../lib/dom';
+import {
+  canInstallPwa,
+  initPwa,
+  isBrowserOnline,
+  onNetworkStatusChange,
+  onPwaInstallChange,
+  promptPwaInstall,
+} from '../lib/pwa';
 import { navigateTo } from '../lib/storage';
 import { createBottomNav, type NavTabKey } from './bottomNav';
 import { showConfirmDialog } from './confirmDialog';
 import { createSiNasiIllustration } from './illustrations';
+import { showToast } from './toast';
 
 export interface AppShellOptions {
   activeTab: NavTabKey;
@@ -36,9 +56,59 @@ const SIDEBAR_ITEMS: Array<{
  * - Mobile (`< lg`): Header atas ringkas + konten + BottomNav 5-tab khas Figma
  */
 export function createAppShell(options: AppShellOptions): HTMLElement {
+  initPwa();
+
   const pendingCounterBadge = createEl('span', {
     className:
       'hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums',
+  });
+
+  const offlineBadge = createEl('span', {
+    className:
+      (isBrowserOnline() ? 'hidden ' : 'inline-flex ') +
+      'items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900',
+    children: [createLucideIcon(WifiOff, { size: 12 }), 'Mode Offline'],
+  });
+
+  onNetworkStatusChange((online) => {
+    offlineBadge.className =
+      (online ? 'hidden ' : 'inline-flex ') +
+      'items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900';
+    showToast({
+      message: online
+        ? 'Koneksi kembali aktif — seluruh data siap disinkronkan.'
+        : 'Kamu sedang offline. Resep, foto & daftar belanja lokal tetap bisa dibuka!',
+    });
+  });
+
+  const handleInstallClick = async (): Promise<void> => {
+    if (canInstallPwa()) {
+      const outcome = await promptPwaInstall();
+      if (outcome === 'accepted') {
+        showToast({ message: 'NgekosSehat berhasil dipasang di perangkatmu!' });
+      }
+      return;
+    }
+    showToast({
+      message:
+        'Mode offline siap! Lewat menu browser (⋮ / Bagikan), pilih "Install NgekosSehat" atau "Tambahkan ke Layar Utama".',
+    });
+  };
+
+  const sidebarInstallLabel = createEl('span', {
+    text: canInstallPwa() ? 'Pasang Aplikasi' : 'Siap Offline (PWA)',
+  });
+
+  const sidebarInstallBtn = createEl('button', {
+    className:
+      'ui-tactile mb-2.5 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer',
+    attrs: { type: 'button', title: 'Pasang NgekosSehat ke layar utama agar cepat dibuka offline' },
+    children: [createLucideIcon(Download, { size: 14 }), sidebarInstallLabel],
+    on: { click: () => void handleInstallClick() },
+  });
+
+  onPwaInstallChange((available) => {
+    sidebarInstallLabel.textContent = available ? 'Pasang Aplikasi' : 'Siap Offline (PWA)';
   });
 
   const userNameEl = createEl('p', {
@@ -70,7 +140,7 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
   });
 
   const refreshPendingBadge = () => {
-    void fetchPendingPlacesCount().then((count) => {
+    void fetchPendingModerationCount().then((count) => {
       if (count > 0) {
         pendingCounterBadge.textContent = String(count);
         pendingCounterBadge.className =
@@ -147,8 +217,9 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
       }),
       sidebarNav,
       createEl('div', {
-        className: 'mt-4 border-t border-slate-200 pt-4',
+        className: 'mt-4 border-t border-slate-200 pt-3',
         children: [
+          sidebarInstallBtn,
           createEl('div', {
             className: 'flex items-center gap-2 rounded-xl bg-slate-50 p-2',
             children: [
@@ -198,6 +269,14 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
     children: [createSiNasiIllustration(30)],
   });
 
+  const mobileInstallBtn = createEl('button', {
+    className:
+      'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 lg:hidden cursor-pointer',
+    attrs: { type: 'button', 'aria-label': 'Pasang aplikasi PWA', title: 'Pasang aplikasi (PWA)' },
+    children: [createLucideIcon(Download, { size: 16 })],
+    on: { click: () => void handleInstallClick() },
+  });
+
   const pageHeader = createEl('header', {
     className:
       'sticky top-0 z-30 border-b border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8',
@@ -230,6 +309,8 @@ export function createAppShell(options: AppShellOptions): HTMLElement {
           createEl('div', {
             className: 'flex shrink-0 items-center gap-2',
             children: [
+              offlineBadge,
+              mobileInstallBtn,
               options.headerAction ??
                 createEl('a', {
                   className:

@@ -168,6 +168,47 @@ export type DailyPlanResult =
       message: string;
     };
 
+export type KostEquipment = 'semua_alat' | 'rice_cooker' | 'panci_listrik' | 'tanpa_masak';
+
+export type DietaryRestriction = 'tanpa_pedas' | 'tanpa_seafood' | 'ramah_maag';
+
+export interface KostPreferences {
+  equipment: KostEquipment;
+  restrictions: DietaryRestriction[];
+}
+
+export interface IsiPiringkuScore {
+  score: number; // 0..100
+  grade: 'Sangat Seimbang' | 'Cukup Seimbang' | 'Perlu Sayur/Protein';
+  tone: 'emerald' | 'amber' | 'red';
+  macroSharePct: {
+    carbsPct: number;
+    proteinPct: number;
+    fatPct: number;
+  };
+  hasVegetableSource: boolean;
+  vegSlotsCount: number; // 0..3
+  targetProteinG: number;
+  proteinAdequacyPct: number;
+  summaryTip: string;
+}
+
+export type PriceReportStatus = 'pending' | 'approved' | 'rejected';
+
+export interface FoodPriceReport {
+  id: string;
+  foodPriceId: string;
+  commodity: string;
+  unit: string;
+  oldPriceIdr: number;
+  reportedPriceIdr: number;
+  marketSource: string;
+  reporterName: string;
+  note: string;
+  status: PriceReportStatus;
+  createdAt: string;
+}
+
 export interface ApiResult<T> {
   data: T | null;
   error: string | null;

@@ -19,8 +19,14 @@ import { navigateTo } from '../lib/storage';
 import { formatRupiah } from '../lib/format';
 import { clearGuestDraft, loadGuestDraft } from '../lib/guestDraft';
 import { triggerErrorShake } from '../lib/motion';
+import {
+  DIETARY_RESTRICTION_OPTIONS,
+  getKostPreferences,
+  KOST_EQUIPMENT_OPTIONS,
+  saveKostPreferences,
+} from '../lib/preferences';
 import { ACTIVITY_MULTIPLIERS, calculateDailyBudget } from '../services';
-import type { ActivityLevel, City, NutritionGoal, Sex } from '../types/domain';
+import type { ActivityLevel, City, KostPreferences, NutritionGoal, Sex } from '../types/domain';
 
 const root = document.getElementById('app');
 
@@ -57,6 +63,9 @@ async function initPage(): Promise<void> {
   let monthlyBudgetIdr = existing?.monthlyBudgetIdr ?? draft?.monthlyBudgetIdr ?? 750_000;
   let cityId =
     existing?.cityId || cities.find((c) => c.name === 'Indramayu')?.id || cities[0]?.id || '';
+  let kostPrefs: KostPreferences = getKostPreferences(
+    userRes.data?.id ?? existing?.id ?? 'default',
+  );
 
   const nameField = createInputField({
     id: 'prof-name',
@@ -271,6 +280,63 @@ async function initPage(): Promise<void> {
   }
   updateCityHelper();
 
+  const equipmentWrap = createEl('div', { className: 'flex flex-wrap gap-2' });
+  function renderEquipmentChips(): void {
+    replaceContent(
+      equipmentWrap,
+      KOST_EQUIPMENT_OPTIONS.map((opt) => {
+        const active = kostPrefs.equipment === opt.key;
+        return createEl('button', {
+          className:
+            'ui-tactile inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-sky-600 bg-sky-50 font-bold text-sky-800'
+              : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+          attrs: { type: 'button', 'aria-pressed': String(active), title: opt.hint },
+          children: [active ? createLucideIcon(Check, { size: 13 }) : null, opt.label],
+          on: {
+            click: () => {
+              kostPrefs = { ...kostPrefs, equipment: opt.key };
+              isDirty = true;
+              renderEquipmentChips();
+            },
+          },
+        });
+      }),
+    );
+  }
+  renderEquipmentChips();
+
+  const restrictionWrap = createEl('div', { className: 'flex flex-wrap gap-2' });
+  function renderRestrictionChips(): void {
+    replaceContent(
+      restrictionWrap,
+      DIETARY_RESTRICTION_OPTIONS.map((opt) => {
+        const active = kostPrefs.restrictions.includes(opt.key);
+        return createEl('button', {
+          className:
+            'ui-tactile inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-amber-600 bg-amber-50 font-bold text-amber-900'
+              : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+          attrs: { type: 'button', 'aria-pressed': String(active) },
+          children: [active ? createLucideIcon(Check, { size: 13 }) : null, opt.label],
+          on: {
+            click: () => {
+              const nextRestrictions = active
+                ? kostPrefs.restrictions.filter((r) => r !== opt.key)
+                : [...kostPrefs.restrictions, opt.key];
+              kostPrefs = { ...kostPrefs, restrictions: nextRestrictions };
+              isDirty = true;
+              renderRestrictionChips();
+            },
+          },
+        });
+      }),
+    );
+  }
+  renderRestrictionChips();
+
   const submitBtn = createButton({
     label: 'Hitung Status Gizi',
     variant: 'primary',
@@ -343,6 +409,7 @@ async function initPage(): Promise<void> {
           return;
         }
 
+        saveKostPreferences(kostPrefs, saved.data.id);
         clearGuestDraft();
         isDirty = false;
         navigateTo('./hasil.html');
@@ -400,6 +467,41 @@ async function initPage(): Promise<void> {
           }),
           createEl('div', {
             children: [budgetField.wrapper, budgetPreviewEl, budgetQuickChips],
+          }),
+        ],
+      }),
+      createEl('div', {
+        className: 'space-y-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4',
+        children: [
+          createEl('div', {
+            children: [
+              createEl('p', {
+                className: 'text-sm font-bold text-slate-900',
+                text: 'Preferensi Kamar Kost & Pantangan',
+              }),
+              createEl('p', {
+                className: 'text-xs text-slate-600',
+                text: 'Otomatis menyaring rekomendasi 3× makan dan daftar belanja di Beranda.',
+              }),
+            ],
+          }),
+          createEl('div', {
+            children: [
+              createEl('p', {
+                className: 'mb-1.5 text-xs font-semibold text-slate-700',
+                text: 'Alat masak tersedia',
+              }),
+              equipmentWrap,
+            ],
+          }),
+          createEl('div', {
+            children: [
+              createEl('p', {
+                className: 'mb-1.5 text-xs font-semibold text-slate-700',
+                text: 'Pantangan / kondisi lambung',
+              }),
+              restrictionWrap,
+            ],
           }),
         ],
       }),

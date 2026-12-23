@@ -36,6 +36,7 @@ import { navigateTo } from '../lib/storage';
 import { formatAngka, formatKalori, formatRupiah } from '../lib/format';
 import { saveGuestDraft } from '../lib/guestDraft';
 import { animateNumber, initScrollReveals, triggerErrorShake } from '../lib/motion';
+import { initPwa } from '../lib/pwa';
 import {
   calculateDailyBudget,
   calculateNutritionProfile,
@@ -1651,6 +1652,7 @@ function createStepsCharactersAndFooter(): HTMLElement {
 }
 
 if (root) {
+  initPwa();
   replaceContent(root, [
     createNavbar(),
     createHeroSection(),

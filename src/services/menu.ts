@@ -1,6 +1,8 @@
 import type {
   CookingModePreference,
   DailyPlanResult,
+  DietaryRestriction,
+  KostEquipment,
   MealLog,
   MenuItem,
   PlannedMenuSlot,
@@ -12,6 +14,7 @@ import {
   splitDailyBudget,
   splitDailyCalories,
 } from './budget';
+import { matchesDietaryRestrictions, matchesKostEquipment } from './kostFilter';
 
 const PLAN_SLOTS: PlanSlotType[] = ['sarapan', 'siang', 'malam'];
 
@@ -27,6 +30,8 @@ export interface BuildDailyPlanInput {
   targetCalories: number;
   priceIndex?: number;
   cookingMode?: CookingModePreference;
+  equipment?: KostEquipment;
+  restrictions?: readonly DietaryRestriction[];
   recentLogs?: readonly MealLog[];
   /** Tanggal acuan `YYYY-MM-DD` (opsional agar perhitungan riwayat deterministik saat diuji). */
   referenceDate?: string;
@@ -171,6 +176,8 @@ function rankCandidates(
 export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
   const priceIndex = input.priceIndex ?? 1;
   const cookingMode = input.cookingMode ?? 'campur';
+  const equipment = input.equipment ?? 'semua_alat';
+  const restrictions = input.restrictions ?? [];
   const recentLogs = input.recentLogs ?? [];
 
   if (
@@ -188,13 +195,19 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
     };
   }
 
-  // Cek ketersediaan menu di katalog per slot sebelum mengecek budget
+  // Cek ketersediaan menu di katalog per slot (termasuk filter alat masak & pantangan ketat)
   const emptySlots: PlanSlotType[] = [];
+  const strictlyEligibleBySlot = {} as Record<PlanSlotType, MenuItem[]>;
   for (const slot of PLAN_SLOTS) {
-    const hasSlotMenu = input.menus.some((menu) => menu.mealType === slot);
-    if (!hasSlotMenu) {
+    const slotMenus = input.menus.filter((menu) => menu.mealType === slot);
+    const eligible = slotMenus.filter(
+      (menu) =>
+        matchesDietaryRestrictions(menu, restrictions) && matchesKostEquipment(menu, equipment),
+    );
+    if (eligible.length === 0) {
       emptySlots.push(slot);
     }
+    strictlyEligibleBySlot[slot] = eligible;
   }
   if (emptySlots.length > 0) {
     return {
@@ -224,7 +237,7 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
   >;
 
   for (const slot of PLAN_SLOTS) {
-    const allInSlot = input.menus.filter((menu) => menu.mealType === slot);
+    const allInSlot = strictlyEligibleBySlot[slot];
     const modeFiltered = allInSlot.filter((menu) => matchesCookingMode(menu, cookingMode));
     const basePool = modeFiltered.length > 0 ? modeFiltered : allInSlot;
 
@@ -357,11 +370,15 @@ export function listAlternativeMenusForSlot(params: {
   currentMenuId?: string;
   priceIndex?: number;
   filter?: 'semua' | 'beli_jadi' | 'masak_sendiri' | 'protein_tinggi';
+  equipment?: KostEquipment;
+  restrictions?: readonly DietaryRestriction[];
   recentLogs?: readonly MealLog[];
   referenceDate?: string;
 }): AlternativeMenuOption[] {
   const priceIndex = params.priceIndex ?? 1;
   const filter = params.filter ?? 'semua';
+  const equipment = params.equipment ?? 'semua_alat';
+  const restrictions = params.restrictions ?? [];
   const recentLogs = params.recentLogs ?? [];
   const { recent3DayMenuIds } = summarizeRecentHistory(
     params.menus,
@@ -371,6 +388,12 @@ export function listAlternativeMenusForSlot(params: {
 
   const filtered = params.menus.filter((menu) => {
     if (menu.mealType !== params.slot) {
+      return false;
+    }
+    if (!matchesDietaryRestrictions(menu, restrictions)) {
+      return false;
+    }
+    if (!matchesKostEquipment(menu, equipment)) {
       return false;
     }
     if (filter === 'beli_jadi') {

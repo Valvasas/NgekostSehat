@@ -1,15 +1,21 @@
 import { toLocalISODate } from '../lib/format';
 import { safeStorageGet, safeStorageRemove, safeStorageSet } from '../lib/storage';
+import {
+  applyCommodityPriceChangeToMenus,
+  calculateSuggestedPortionPrice,
+} from '../services/pricing';
 import type {
   City,
   FoodCommodityCategory,
   FoodPriceItem,
+  FoodPriceReport,
   MealLog,
   MealType,
   MenuItem,
   Place,
   PlaceStatus,
   PlaceType,
+  PriceReportStatus,
   UserProfile,
   UserRole,
 } from '../types/domain';
@@ -20,9 +26,9 @@ import type {
  *
  * Mencakup:
  * - Account Registry nyata (validasi email terdaftar, password cocok, role `user` / `admin`)
- * - 18 patokan harga bahan pangan pokok sekitar Kab. Indramayu
- * - 33 menu anak kost (sebagian terkalibrasi `verified = true` dengan patokan pasar Indramayu)
- * - 6 lokasi pasar/warung `approved` + 2 antrean `pending` siap dimoderasi di `admin.html`
+ * - 24 patokan harga bahan pangan pokok sekitar Kab. Indramayu
+ * - 42 menu anak kost (termasuk opsi ramah rice cooker, tanpa masak, dan ramah maag)
+ * - 12 lokasi pasar/warung `approved` + 2 antrean `pending` & antrean laporan harga pasar
  */
 
 export interface LocalAuthUser {
@@ -44,6 +50,7 @@ const STORAGE_KEYS = {
   places: 'ngekossehat:local:places:v2',
   foodPrices: 'ngekossehat:local:food_prices:v2',
   menus: 'ngekossehat:local:menus:v2',
+  priceReports: 'ngekossehat:local:price_reports:v1',
 } as const;
 
 export const LOCAL_INDRAMAYU_ID = '11111111-1111-4111-8111-111111111101';
@@ -1220,6 +1227,76 @@ export const SAMPLE_MENUS: MenuItem[] = [
     false,
     true,
   ),
+  makeSampleMenu(
+    '22222222-2222-4222-8222-222222220113',
+    'Roti Tawar + Susu Kedelai / UHT + Pisang',
+    'sarapan',
+    6000,
+    420,
+    13,
+    64,
+    11,
+    [
+      { name: 'Roti tawar', amount: '2 lembar', estimatedPriceIdr: 1350 },
+      { name: 'Susu kedelai / UHT kotak', amount: '1 kotak (200 ml)', estimatedPriceIdr: 3500 },
+      { name: 'Pisang lokal', amount: '1 buah', estimatedPriceIdr: 1150 },
+    ],
+    [
+      'Siapkan roti tawar dan pisang segar tanpa perlu kompor.',
+      'Minum bersama susu kedelai atau UHT kotak dingin/suhu ruang.',
+      'Cocok saat buru-buru ke kelas pagi atau kamar tanpa alat masak.',
+    ],
+    ['masak_sendiri', 'beli_jadi', 'tanpa_masak', 'hemat'],
+    false,
+    true,
+  ),
+  makeSampleMenu(
+    '22222222-2222-4222-8222-222222220213',
+    'Nasi + Sup Ayam Wortel Kentang (Rice Cooker)',
+    'siang',
+    8500,
+    690,
+    25,
+    82,
+    18,
+    [
+      { name: 'Beras medium lokal', amount: '120 g', estimatedPriceIdr: 1750 },
+      { name: 'Daging ayam ras segar', amount: '80 g', estimatedPriceIdr: 2900 },
+      { name: 'Wortel segar', amount: '75 g', estimatedPriceIdr: 1050 },
+      { name: 'Kol & kentang', amount: '1 porsi', estimatedPriceIdr: 1500 },
+      { name: 'Bawang putih & garam', amount: 'secukupnya', estimatedPriceIdr: 1300 },
+    ],
+    [
+      'Rebus potongan ayam dan bawang putih geprek di rice cooker sampai empuk.',
+      'Masukkan wortel, kol, kentang, garam, dan sedikit merica.',
+      'Masak hingga sayur matang lalu sajikan dengan nasi hangat.',
+    ],
+    ['masak_sendiri', 'rice_cooker', 'protein_tinggi', 'pakai_sayur'],
+    false,
+    true,
+  ),
+  makeSampleMenu(
+    '22222222-2222-4222-8222-222222220314',
+    'Nasi Warteg: Sayur Sop + Tahu Bacem + Telur Rebus',
+    'malam',
+    8000,
+    640,
+    21,
+    78,
+    17,
+    [
+      { name: 'Nasi putih hangat', amount: '1 porsi', estimatedPriceIdr: 2500 },
+      { name: 'Sayur sop wortel kol', amount: '1 mangkok', estimatedPriceIdr: 2000 },
+      { name: 'Tahu bacem & telur rebus', amount: '1 paket', estimatedPriceIdr: 3500 },
+    ],
+    [
+      'Pesan kuah sayur sop hangat tanpa tambahan sambal.',
+      'Padukan tahu bacem dan telur rebus untuk protein malam yang ringan di lambung.',
+    ],
+    ['beli_jadi', 'pakai_sayur', 'pakai_telur', 'hemat'],
+    false,
+    true,
+  ),
 ];
 
 export const SAMPLE_PLACES: Place[] = [
@@ -1677,18 +1754,35 @@ export function deleteLocalPlace(placeId: string): void {
   emitPlacesUpdated();
 }
 
-// ==================== FOOD PRICES (KAB. INDRAMAYU) ====================
+// ==================== FOOD PRICES (KAB. INDRAMAYU) & PRICE CALIBRATION ====================
+export const SAMPLE_PRICE_REPORTS: FoodPriceReport[] = [
+  {
+    id: 'rep-seed-cabai-2026',
+    foodPriceId: '44444444-4444-4444-8444-444444440018',
+    commodity: 'Cabai Merah / Rawit',
+    unit: 'kg',
+    oldPriceIdr: 36000,
+    reportedPriceIdr: 42000,
+    marketSource: 'Pasar Baru Indramayu',
+    reporterName: 'Nadia (Mahasiswa Polindra)',
+    note: 'Harga cabai rawit naik habis hujan seminggu di lapak pagi',
+    status: 'pending',
+    createdAt: '2026-12-22T08:15:00.000Z',
+  },
+];
+
 export function getLocalFoodPrices(cityId?: string): FoodPriceItem[] {
   const stored = readJSON<FoodPriceItem[] | null>(STORAGE_KEYS.foodPrices, null);
   const list = stored && stored.length > 0 ? stored : [...SAMPLE_FOOD_PRICES];
   return cityId ? list.filter((item) => item.cityId === cityId) : list;
 }
 
-export function upsertLocalFoodPrice(
+export function upsertLocalFoodPriceWithCalibration(
   input: Omit<FoodPriceItem, 'id' | 'updatedAt'> & { id?: string },
-): FoodPriceItem {
+): { item: FoodPriceItem; affectedMenuCount: number } {
   const list = [...getLocalFoodPrices()];
   const existingIdx = input.id ? list.findIndex((i) => i.id === input.id) : -1;
+  const oldCommodity = existingIdx >= 0 ? list[existingIdx] : undefined;
   const item: FoodPriceItem = {
     id: input.id ?? `fp-${Date.now()}`,
     cityId: input.cityId,
@@ -1709,12 +1803,113 @@ export function upsertLocalFoodPrice(
     list.unshift(item);
   }
   writeJSON(STORAGE_KEYS.foodPrices, list);
-  return item;
+
+  let affectedMenuCount = 0;
+  if (oldCommodity && oldCommodity.priceIdr !== item.priceIdr) {
+    const calibration = applyCommodityPriceChangeToMenus({
+      menus: getLocalMenus(),
+      oldCommodity,
+      newCommodity: item,
+    });
+    if (calibration.affectedMenuCount > 0) {
+      writeJSON(STORAGE_KEYS.menus, calibration.updatedMenus);
+      affectedMenuCount = calibration.affectedMenuCount;
+    }
+  }
+
+  emitPlacesUpdated();
+  return { item, affectedMenuCount };
+}
+
+export function upsertLocalFoodPrice(
+  input: Omit<FoodPriceItem, 'id' | 'updatedAt'> & { id?: string },
+): FoodPriceItem {
+  return upsertLocalFoodPriceWithCalibration(input).item;
 }
 
 export function deleteLocalFoodPrice(itemId: string): void {
   const list = getLocalFoodPrices().filter((i) => i.id !== itemId);
   writeJSON(STORAGE_KEYS.foodPrices, list);
+}
+
+export function getLocalPriceReports(status?: PriceReportStatus): FoodPriceReport[] {
+  const stored = readJSON<FoodPriceReport[] | null>(STORAGE_KEYS.priceReports, null);
+  const list = stored !== null ? stored : [...SAMPLE_PRICE_REPORTS];
+  return status ? list.filter((r) => r.status === status) : list;
+}
+
+export function addLocalPriceReport(input: {
+  foodPriceId: string;
+  reportedPriceIdr: number;
+  marketSource: string;
+  reporterName: string;
+  note: string;
+}): FoodPriceReport | null {
+  const commodity = getLocalFoodPrices().find((f) => f.id === input.foodPriceId);
+  if (!commodity || !Number.isFinite(input.reportedPriceIdr) || input.reportedPriceIdr <= 0) {
+    return null;
+  }
+  const report: FoodPriceReport = {
+    id: `rep-${Date.now()}`,
+    foodPriceId: commodity.id,
+    commodity: commodity.commodity,
+    unit: commodity.unit,
+    oldPriceIdr: commodity.priceIdr,
+    reportedPriceIdr: Math.round(input.reportedPriceIdr),
+    marketSource: input.marketSource.trim() || commodity.marketSource,
+    reporterName: input.reporterName.trim() || 'Mahasiswa',
+    note: input.note.trim() || 'Laporan pantauan harga pasar lokal',
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  const current = getLocalPriceReports();
+  writeJSON(STORAGE_KEYS.priceReports, [report, ...current]);
+  emitPlacesUpdated();
+  return report;
+}
+
+export function moderateLocalPriceReport(
+  reportId: string,
+  decision: 'approved' | 'rejected',
+): { report: FoodPriceReport; affectedMenuCount: number } | null {
+  const list = [...getLocalPriceReports()];
+  const idx = list.findIndex((r) => r.id === reportId);
+  if (idx < 0 || !list[idx]) {
+    return null;
+  }
+
+  const target = list[idx];
+  let affectedMenuCount = 0;
+
+  if (decision === 'approved') {
+    const commodity = getLocalFoodPrices().find((f) => f.id === target.foodPriceId);
+    if (commodity) {
+      const nextPortionPriceIdr = calculateSuggestedPortionPrice({
+        oldMarketPriceIdr: commodity.priceIdr,
+        oldPortionPriceIdr: commodity.portionPriceIdr,
+        newMarketPriceIdr: target.reportedPriceIdr,
+      });
+      const result = upsertLocalFoodPriceWithCalibration({
+        id: commodity.id,
+        cityId: commodity.cityId,
+        commodity: commodity.commodity,
+        category: commodity.category,
+        unit: commodity.unit,
+        priceIdr: target.reportedPriceIdr,
+        portionAmount: commodity.portionAmount,
+        portionPriceIdr: nextPortionPriceIdr,
+        marketSource: target.marketSource,
+        referenceNote: `Terverifikasi dari laporan ${target.reporterName}: ${target.note}`,
+      });
+      affectedMenuCount = result.affectedMenuCount;
+    }
+  }
+
+  const updated: FoodPriceReport = { ...target, status: decision };
+  list[idx] = updated;
+  writeJSON(STORAGE_KEYS.priceReports, list);
+  emitPlacesUpdated();
+  return { report: updated, affectedMenuCount };
 }
 
 // ==================== MENUS (WITH ADMIN CRUD & VERIFICATION) ====================
@@ -1881,6 +2076,7 @@ export function resetLocalDemoWorkspace(): void {
   safeStorageRemove(STORAGE_KEYS.places, 'local');
   safeStorageRemove(STORAGE_KEYS.foodPrices, 'local');
   safeStorageRemove(STORAGE_KEYS.menus, 'local');
+  safeStorageRemove(STORAGE_KEYS.priceReports, 'local');
   safeStorageRemove(STORAGE_KEYS.logs, 'local');
   safeStorageRemove(STORAGE_KEYS.profiles, 'local');
   seedLocalDemoJudgeSession();

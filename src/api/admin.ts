@@ -5,6 +5,7 @@ import type {
   ApiResult,
   FoodCommodityCategory,
   FoodPriceItem,
+  FoodPriceReport,
   MenuItem,
   Place,
   PlaceStatus,
@@ -18,9 +19,11 @@ import {
   deleteLocalPlace,
   getLocalAllPlaces,
   getLocalMenus,
+  getLocalPriceReports,
+  moderateLocalPriceReport,
   resetLocalDemoWorkspace,
   toggleLocalMenuVerified,
-  upsertLocalFoodPrice,
+  upsertLocalFoodPriceWithCalibration,
   upsertLocalMenu,
   updateLocalPlaceStatus,
 } from './localStore';
@@ -116,6 +119,12 @@ export async function fetchPendingPlacesCount(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+export async function fetchPendingModerationCount(): Promise<number> {
+  const pendingPlaces = await fetchPendingPlacesCount();
+  const pendingReports = getLocalPriceReports('pending').length;
+  return pendingPlaces + pendingReports;
 }
 
 export async function fetchAllPlacesForAdmin(): Promise<ApiResult<Place[]>> {
@@ -226,7 +235,7 @@ export async function deletePlaceAsAdmin(placeId: string): Promise<ApiResult<nul
   }
 }
 
-export async function saveFoodPriceAsAdmin(input: {
+export async function saveFoodPriceWithCalibrationAsAdmin(input: {
   id?: string;
   cityId: string;
   commodity: string;
@@ -237,13 +246,13 @@ export async function saveFoodPriceAsAdmin(input: {
   portionPriceIdr: number;
   marketSource: string;
   referenceNote: string;
-}): Promise<ApiResult<FoodPriceItem>> {
+}): Promise<ApiResult<{ item: FoodPriceItem; affectedMenuCount: number }>> {
   const check = await ensureAdmin();
   if (!check.ok) return { data: null, error: check.error };
 
   const client = getSupabaseClient();
   if (!client) {
-    return { data: upsertLocalFoodPrice(input), error: null };
+    return { data: upsertLocalFoodPriceWithCalibration(input), error: null };
   }
 
   try {
@@ -267,10 +276,48 @@ export async function saveFoodPriceAsAdmin(input: {
       )
       .single();
     if (error) return { data: null, error: toFriendlyErrorMessage(error) };
-    return { data: mapFoodPrice(data), error: null };
+    return { data: { item: mapFoodPrice(data), affectedMenuCount: 0 }, error: null };
   } catch (err) {
     return { data: null, error: toFriendlyErrorMessage(err) };
   }
+}
+
+export async function saveFoodPriceAsAdmin(input: {
+  id?: string;
+  cityId: string;
+  commodity: string;
+  category: FoodCommodityCategory;
+  unit: string;
+  priceIdr: number;
+  portionAmount: string;
+  portionPriceIdr: number;
+  marketSource: string;
+  referenceNote: string;
+}): Promise<ApiResult<FoodPriceItem>> {
+  const res = await saveFoodPriceWithCalibrationAsAdmin(input);
+  if (res.error || !res.data) {
+    return { data: null, error: res.error };
+  }
+  return { data: res.data.item, error: null };
+}
+
+export async function fetchPriceReportsForAdmin(): Promise<ApiResult<FoodPriceReport[]>> {
+  const check = await ensureAdmin();
+  if (!check.ok) return { data: null, error: check.error };
+  return { data: getLocalPriceReports(), error: null };
+}
+
+export async function moderatePriceReportAsAdmin(
+  reportId: string,
+  decision: 'approved' | 'rejected',
+): Promise<ApiResult<{ report: FoodPriceReport; affectedMenuCount: number }>> {
+  const check = await ensureAdmin();
+  if (!check.ok) return { data: null, error: check.error };
+  const result = moderateLocalPriceReport(reportId, decision);
+  if (!result) {
+    return { data: null, error: 'Laporan harga tidak ditemukan.' };
+  }
+  return { data: result, error: null };
 }
 
 export async function deleteFoodPriceAsAdmin(itemId: string): Promise<ApiResult<null>> {

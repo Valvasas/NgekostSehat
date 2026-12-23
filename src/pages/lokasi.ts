@@ -5,14 +5,16 @@ import {
   Copy,
   ExternalLink,
   MapPin,
+  Megaphone,
   Plus,
   Search,
   ShieldCheck,
   ShoppingBasket,
   Store,
+  X,
 } from 'lucide';
-import { fetchFoodPrices } from '../api/foodPrices';
-import { fetchCities } from '../api/menus';
+import { fetchFoodPrices, submitFoodPriceReport } from '../api/foodPrices';
+import { fetchCities, fetchMenusByCity } from '../api/menus';
 import { fetchApprovedPlaces, submitPlace } from '../api/places';
 import {
   createAppShell,
@@ -30,7 +32,15 @@ import { COPY } from '../content/copy';
 import { createEl, createLucideIcon, replaceContent } from '../lib/dom';
 import { formatRupiah } from '../lib/format';
 import { triggerErrorShake } from '../lib/motion';
-import type { City, FoodCommodityCategory, FoodPriceItem, Place, PlaceType } from '../types/domain';
+import { previewCommodityPriceImpact } from '../services';
+import type {
+  City,
+  FoodCommodityCategory,
+  FoodPriceItem,
+  MenuItem,
+  Place,
+  PlaceType,
+} from '../types/domain';
 
 const root = document.getElementById('app');
 
@@ -62,6 +72,10 @@ async function initPage(): Promise<void> {
   const cities: City[] = citiesRes.data ?? [];
   const allPlaces: Place[] = placesRes.data ?? [];
   const foodPrices: FoodPriceItem[] = pricesRes.data ?? [];
+  const defaultCityId = cities.find((c) => c.name === 'Indramayu')?.id ?? cities[0]?.id ?? '';
+  const menusRes = await fetchMenusByCity(defaultCityId);
+  const allMenus: MenuItem[] = menusRes.data ?? [];
+  const modalMount = createEl('div');
 
   let activeCityId = cities.find((c) => c.name === 'Indramayu')?.id ?? cities[0]?.id ?? '';
   let activeTab: 'places' | 'prices' =
@@ -441,6 +455,169 @@ async function initPage(): Promise<void> {
       className: 'text-xs font-medium text-slate-600 tabular-nums',
     });
 
+    function closeModal(): void {
+      replaceContent(modalMount, []);
+      document.body.style.overflow = '';
+    }
+
+    function openPriceReportModal(item: FoodPriceItem): void {
+      const priceField = createInputField({
+        id: 'rep-price-idr',
+        name: 'reportedPriceIdr',
+        label: `Harga terbaru per ${item.unit} (Rp)`,
+        type: 'number',
+        value: String(item.priceIdr),
+        prefix: 'Rp',
+        min: 500,
+        step: 500,
+        required: true,
+      });
+      const marketField = createInputField({
+        id: 'rep-market',
+        name: 'marketSource',
+        label: 'Nama pasar / warung pantauan',
+        value: item.marketSource,
+        placeholder: 'Contoh: Pasar Baru Indramayu',
+        required: true,
+      });
+      const noteField = createInputField({
+        id: 'rep-note',
+        name: 'note',
+        label: 'Catatan singkat',
+        placeholder: 'Contoh: Naik Rp2.000 pagi ini di lapak sayur',
+      });
+
+      const impactEl = createEl('div', {
+        className:
+          'rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-slate-800',
+      });
+
+      const updateImpact = (): void => {
+        const nextPrice = Number(priceField.input.value);
+        if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+          impactEl.textContent =
+            'Masukkan harga valid untuk melihat simulasi dampak ke katalog menu.';
+          return;
+        }
+        const preview = previewCommodityPriceImpact({
+          menus: allMenus,
+          commodity: item,
+          newMarketPriceIdr: nextPrice,
+        });
+        if (preview.affectedMenuCount === 0) {
+          impactEl.textContent =
+            'Belum ada menu katalog yang tertaut langsung ke bahan ini — laporan tetap disimpan untuk verifikasi Admin.';
+        } else if (nextPrice === item.priceIdr) {
+          impactEl.textContent = `${preview.affectedMenuCount} menu memakai bahan ini (contoh: ${preview.sampleMenuNames.join(', ')}). Ubah angka untuk simulasi dampak harga.`;
+        } else {
+          const direction =
+            preview.avgDeltaIdr > 0 ? 'naik' : preview.avgDeltaIdr < 0 ? 'turun' : 'tetap';
+          impactEl.textContent = `Dampak bila disetujui Admin: ${preview.affectedMenuCount} menu otomatis terkalibrasi (rata-rata ${direction} ${formatRupiah(Math.abs(preview.avgDeltaIdr))}/porsi).`;
+        }
+      };
+      priceField.input.addEventListener('input', updateImpact);
+      updateImpact();
+
+      const closeBtn = createEl('button', {
+        className:
+          'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer',
+        attrs: { type: 'button', 'aria-label': COPY.actions.close },
+        children: [createLucideIcon(X, { size: 18 })],
+        on: { click: closeModal },
+      });
+
+      const submitBtn = createButton({
+        label: 'Kirim Laporan ke Admin',
+        variant: 'primary',
+        type: 'submit',
+        icon: Megaphone,
+        fullWidth: true,
+      });
+
+      const form = createEl('form', {
+        className: 'space-y-3',
+        attrs: { novalidate: '' },
+        on: {
+          submit: async (e) => {
+            e.preventDefault();
+            const reportedPriceIdr = Number(priceField.input.value);
+            if (!Number.isFinite(reportedPriceIdr) || reportedPriceIdr <= 0) {
+              priceField.setError('Masukkan harga pantauan yang valid (> Rp0).');
+              triggerErrorShake(form);
+              return;
+            }
+            submitBtn.setLoading(true, 'Mengirim laporan...');
+            const res = await submitFoodPriceReport({
+              foodPriceId: item.id,
+              reportedPriceIdr,
+              marketSource: marketField.input.value.trim() || item.marketSource,
+              note: noteField.input.value.trim(),
+            });
+            submitBtn.setLoading(false);
+            if (res.error) {
+              showToast({ message: res.error });
+              return;
+            }
+            closeModal();
+            showToast({
+              message: `Laporan harga ${item.commodity} (${formatRupiah(reportedPriceIdr)}) terkirim ke antrean Admin!`,
+            });
+          },
+        },
+        children: [priceField.wrapper, impactEl, marketField.wrapper, noteField.wrapper, submitBtn],
+      });
+
+      const sheet = createEl('div', {
+        className:
+          'anim-sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 shadow-2xl',
+        attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rep-modal-title' },
+        children: [
+          createEl('div', {
+            className: 'mb-4 flex items-start justify-between gap-3',
+            children: [
+              createEl('div', {
+                children: [
+                  createEl('p', {
+                    className: 'text-[11px] font-bold uppercase tracking-[0.06em] text-amber-700',
+                    text: 'Crowdsourcing Harga Pasar',
+                  }),
+                  createEl('h2', {
+                    id: 'rep-modal-title',
+                    className: 'mt-0.5 text-lg font-extrabold text-slate-900',
+                    text: `Lapor Harga: ${item.commodity}`,
+                  }),
+                  createEl('p', {
+                    className: 'text-xs text-slate-500 tabular-nums',
+                    text: `Patokan saat ini: ${formatRupiah(item.priceIdr)}/${item.unit}`,
+                  }),
+                ],
+              }),
+              closeBtn,
+            ],
+          }),
+          form,
+        ],
+      });
+
+      const backdrop = createEl('div', {
+        className:
+          'anim-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4',
+        on: {
+          click: (e) => {
+            if (e.target === backdrop) closeModal();
+          },
+          keydown: (e) => {
+            if ((e as KeyboardEvent).key === 'Escape') closeModal();
+          },
+        },
+        children: [sheet],
+      });
+
+      document.body.style.overflow = 'hidden';
+      replaceContent(modalMount, [backdrop]);
+      priceField.input.focus();
+    }
+
     function populateTable(): void {
       const q = foodSearch.trim().toLowerCase();
       const rows = foodPrices.filter((item) => {
@@ -465,7 +642,7 @@ async function initPage(): Promise<void> {
                 children: [
                   createEl('td', {
                     className: 'px-4 py-8 text-center text-xs text-slate-500',
-                    attrs: { colspan: 5 },
+                    attrs: { colspan: 6 },
                     text: 'Tidak ada bahan pangan yang cocok dengan pencarianmu.',
                   }),
                 ],
@@ -509,6 +686,21 @@ async function initPage(): Promise<void> {
                         text: item.marketSource,
                       }),
                       createEl('p', { className: 'text-slate-500', text: item.referenceNote }),
+                    ],
+                  }),
+                  createEl('td', {
+                    className: 'px-4 py-3 text-right',
+                    children: [
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer',
+                        attrs: {
+                          type: 'button',
+                          title: `Laporkan perubahan harga ${item.commodity}`,
+                        },
+                        children: [createLucideIcon(Megaphone, { size: 12 }), 'Lapor Harga'],
+                        on: { click: () => openPriceReportModal(item) },
+                      }),
                     ],
                   }),
                 ],
@@ -589,7 +781,7 @@ async function initPage(): Promise<void> {
             className: 'overflow-x-auto',
             children: [
               createEl('table', {
-                className: 'w-full min-w-[680px] text-left',
+                className: 'w-full min-w-[780px] text-left',
                 children: [
                   createEl('thead', {
                     className:
@@ -608,6 +800,7 @@ async function initPage(): Promise<void> {
                             text: 'Modal / porsi',
                           }),
                           createEl('th', { className: 'px-4 py-3', text: 'Sumber & catatan' }),
+                          createEl('th', { className: 'px-4 py-3 text-right', text: 'Aksi' }),
                         ],
                       }),
                     ],
@@ -923,6 +1116,7 @@ async function initPage(): Promise<void> {
       subtitle: 'Radar warteg jujur dekat kampus & patokan harga pasar nyata (acuan Indramayu)',
       content: container,
     }),
+    modalMount,
   ]);
 }
 

@@ -11,6 +11,7 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
+  Salad,
   ShoppingCart,
   Timer,
   TriangleAlert,
@@ -43,9 +44,16 @@ import { formatAngka, formatKalori, formatRupiah, toLocalISODate } from '../lib/
 import { DAILY_WATER_TARGET, getWaterCups, setWaterCups } from '../lib/hydration';
 import { animateNumber, triggerErrorShake } from '../lib/motion';
 import {
+  DIETARY_RESTRICTION_OPTIONS,
+  getKostPreferences,
+  KOST_EQUIPMENT_OPTIONS,
+  saveKostPreferences,
+} from '../lib/preferences';
+import {
   adjustPriceByCityIndex,
   buildDailyPlan,
   calculateDailyBudget,
+  calculateIsiPiringkuScore,
   calculateNutritionProfile,
   listAlternativeMenusForSlot,
 } from '../services';
@@ -54,6 +62,7 @@ import type {
   CookingModePreference,
   DailyPlanResult,
   FoodPriceItem,
+  KostPreferences,
   MealLog,
   MenuItem,
   PlannedMenuSlot,
@@ -149,6 +158,7 @@ async function initPage(): Promise<void> {
 
   let dailyBudgetIdr = calculateDailyBudget(profile.monthlyBudgetIdr) || 25_000;
   let cookingMode: CookingModePreference = 'campur';
+  let kostPrefs: KostPreferences = getKostPreferences(profile.id);
   let justCheckedSlot: PlanSlotType | null = null;
   let prevTotalPriceIdr = 0;
   let currentPlan: DailyPlanResult = buildDailyPlan({
@@ -157,6 +167,8 @@ async function initPage(): Promise<void> {
     targetCalories: nutrition.targetCalories,
     priceIndex: activeCity.priceIndex,
     cookingMode,
+    equipment: kostPrefs.equipment,
+    restrictions: kostPrefs.restrictions,
     recentLogs,
     referenceDate: todayStr,
   });
@@ -185,6 +197,8 @@ async function initPage(): Promise<void> {
       targetCalories: nutrition.targetCalories,
       priceIndex: activeCity.priceIndex,
       cookingMode,
+      equipment: kostPrefs.equipment,
+      restrictions: kostPrefs.restrictions,
       recentLogs,
       referenceDate: todayStr,
     });
@@ -198,7 +212,7 @@ async function initPage(): Promise<void> {
 
   /**
    * Smart Shuffle untuk tombol "Racik ulang": merotasi kombinasi 3 menu ke alternatif valid lain
-   * yang tetap muat di budget agar klik "Racik ulang" selalu memberi variasi baru yang terasa hidup.
+   * yang tetap muat di budget dan mematuhi alat masak serta pantangan mahasiswa.
    */
   function shufflePlan(): void {
     if (currentPlan.status !== 'ok') {
@@ -221,6 +235,8 @@ async function initPage(): Promise<void> {
         currentMenuId: slotData.menu.id,
         priceIndex: activeCity.priceIndex,
         filter: cookingMode === 'campur' ? 'semua' : cookingMode,
+        equipment: kostPrefs.equipment,
+        restrictions: kostPrefs.restrictions,
         recentLogs,
         referenceDate: todayStr,
       }).filter((opt) => opt.fitsBudget && !opt.isCurrent);
@@ -881,6 +897,8 @@ async function initPage(): Promise<void> {
         currentMenuId: currentSlotData.menu.id,
         priceIndex: activeCity.priceIndex,
         filter,
+        equipment: kostPrefs.equipment,
+        restrictions: kostPrefs.restrictions,
         recentLogs,
         referenceDate: todayStr,
       });
@@ -1234,7 +1252,69 @@ async function initPage(): Promise<void> {
           on: {
             click: () => {
               cookingMode = m.key;
+              if (cookingMode === 'masak_sendiri' && kostPrefs.equipment === 'tanpa_masak') {
+                kostPrefs = saveKostPreferences(
+                  { ...kostPrefs, equipment: 'semua_alat' },
+                  profile.id,
+                );
+              }
               recomputePlan();
+            },
+          },
+        });
+      }),
+    });
+
+    const hasActiveFilter =
+      kostPrefs.equipment !== 'semua_alat' || kostPrefs.restrictions.length > 0;
+
+    const equipmentChips = createEl('div', {
+      className: 'mt-1.5 flex flex-wrap gap-1.5',
+      children: KOST_EQUIPMENT_OPTIONS.map((opt) => {
+        const active = kostPrefs.equipment === opt.key;
+        return createEl('button', {
+          className:
+            'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[11px] cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-sky-600 bg-sky-50 font-bold text-sky-800'
+              : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+          attrs: { type: 'button', 'aria-pressed': String(active), title: opt.hint },
+          children: [active ? createLucideIcon(Check, { size: 12 }) : null, opt.label],
+          on: {
+            click: () => {
+              if (opt.key === 'tanpa_masak' && cookingMode === 'masak_sendiri') {
+                cookingMode = 'beli_jadi';
+              }
+              kostPrefs = saveKostPreferences({ ...kostPrefs, equipment: opt.key }, profile.id);
+              recomputePlan(true);
+            },
+          },
+        });
+      }),
+    });
+
+    const restrictionChips = createEl('div', {
+      className: 'mt-1.5 flex flex-wrap gap-1.5',
+      children: DIETARY_RESTRICTION_OPTIONS.map((opt) => {
+        const active = kostPrefs.restrictions.includes(opt.key);
+        return createEl('button', {
+          className:
+            'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[11px] cursor-pointer ' +
+            (active
+              ? 'border-[1.5px] border-amber-600 bg-amber-50 font-bold text-amber-900'
+              : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+          attrs: { type: 'button', 'aria-pressed': String(active) },
+          children: [active ? createLucideIcon(Check, { size: 12 }) : null, opt.label],
+          on: {
+            click: () => {
+              const nextRestrictions = active
+                ? kostPrefs.restrictions.filter((r) => r !== opt.key)
+                : [...kostPrefs.restrictions, opt.key];
+              kostPrefs = saveKostPreferences(
+                { ...kostPrefs, restrictions: nextRestrictions },
+                profile.id,
+              );
+              recomputePlan(true);
             },
           },
         });
@@ -1272,6 +1352,48 @@ async function initPage(): Promise<void> {
               text: 'Mau makan gimana hari ini?',
             }),
             modeChips,
+          ],
+        }),
+        createEl('div', {
+          id: 'tour-kost-filters',
+          className: 'space-y-2.5 border-t border-dashed border-slate-200 pt-3',
+          children: [
+            createEl('div', {
+              className: 'flex items-center justify-between gap-2',
+              children: [
+                createEl('p', {
+                  className: 'text-xs font-bold text-slate-700',
+                  text: 'Alat masak di kost',
+                }),
+                hasActiveFilter
+                  ? createEl('button', {
+                      className:
+                        'text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer',
+                      attrs: { type: 'button' },
+                      text: 'Reset filter',
+                      on: {
+                        click: () => {
+                          kostPrefs = saveKostPreferences(
+                            { equipment: 'semua_alat', restrictions: [] },
+                            profile.id,
+                          );
+                          recomputePlan(true);
+                        },
+                      },
+                    })
+                  : null,
+              ],
+            }),
+            equipmentChips,
+            createEl('div', {
+              children: [
+                createEl('p', {
+                  className: 'text-xs font-bold text-slate-700',
+                  text: 'Pantangan makan',
+                }),
+                restrictionChips,
+              ],
+            }),
           ],
         }),
         createEl('div', {
@@ -1586,9 +1708,109 @@ async function initPage(): Promise<void> {
         return cardEl;
       });
 
+      const piringku = calculateIsiPiringkuScore({
+        menus: [slots.sarapan.menu, slots.siang.menu, slots.malam.menu],
+        weightKg: profile.weightKg,
+      });
+      const piringkuCard = createEl('section', {
+        id: 'isi-piringku-card',
+        className: 'rounded-2xl border border-slate-200 bg-white p-4',
+        children: [
+          createEl('div', {
+            className: 'flex flex-wrap items-center justify-between gap-2',
+            children: [
+              createEl('div', {
+                className: 'flex items-center gap-2',
+                children: [
+                  createEl('span', {
+                    className:
+                      'flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700',
+                    children: [createLucideIcon(Salad, { size: 16 })],
+                  }),
+                  createEl('div', {
+                    children: [
+                      createEl('p', {
+                        className: 'text-xs font-extrabold text-slate-900',
+                        text: 'Skor Isi Piringku · Kemenkes RI',
+                      }),
+                      createEl('p', {
+                        className: 'text-[11px] text-slate-500 tabular-nums',
+                        text: `Sayur & buah: ${piringku.vegSlotsCount}/3 piring · Protein: ${Math.round(totalProteinG)}/${piringku.targetProteinG} g`,
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              createEl('div', {
+                className: 'flex items-center gap-2',
+                children: [
+                  createEl('span', {
+                    className: 'text-lg font-extrabold text-slate-900 tabular-nums',
+                    text: `${piringku.score}/100`,
+                  }),
+                  createBadge(piringku.grade, piringku.tone),
+                ],
+              }),
+            ],
+          }),
+          createEl('div', {
+            className: 'mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100',
+            attrs: {
+              role: 'img',
+              'aria-label': `Proporsi makro: karbohidrat ${piringku.macroSharePct.carbsPct} persen, protein ${piringku.macroSharePct.proteinPct} persen, lemak ${piringku.macroSharePct.fatPct} persen`,
+            },
+            children: [
+              createEl('div', {
+                className: 'h-full bg-emerald-500 transition-[width] duration-300',
+                attrs: { style: `width: ${piringku.macroSharePct.carbsPct}%` },
+              }),
+              createEl('div', {
+                className: 'h-full bg-sky-500 transition-[width] duration-300',
+                attrs: { style: `width: ${piringku.macroSharePct.proteinPct}%` },
+              }),
+              createEl('div', {
+                className: 'h-full bg-amber-400 transition-[width] duration-300',
+                attrs: { style: `width: ${piringku.macroSharePct.fatPct}%` },
+              }),
+            ],
+          }),
+          createEl('div', {
+            className:
+              'mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600 tabular-nums',
+            children: [
+              createEl('span', {
+                className: 'inline-flex items-center gap-1.5',
+                children: [
+                  createEl('span', { className: 'h-2 w-2 rounded-full bg-emerald-500' }),
+                  `Karbo ${piringku.macroSharePct.carbsPct}%`,
+                ],
+              }),
+              createEl('span', {
+                className: 'inline-flex items-center gap-1.5',
+                children: [
+                  createEl('span', { className: 'h-2 w-2 rounded-full bg-sky-500' }),
+                  `Protein ${piringku.macroSharePct.proteinPct}%`,
+                ],
+              }),
+              createEl('span', {
+                className: 'inline-flex items-center gap-1.5',
+                children: [
+                  createEl('span', { className: 'h-2 w-2 rounded-full bg-amber-400' }),
+                  `Lemak ${piringku.macroSharePct.fatPct}%`,
+                ],
+              }),
+            ],
+          }),
+          createEl('p', {
+            className: 'mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700',
+            text: piringku.summaryTip,
+          }),
+        ],
+      });
+
       planSection = createEl('div', {
         className: 'space-y-3',
-        children: [summaryCard, ...cards],
+        children: [summaryCard, piringkuCard, ...cards],
       });
     } else if (currentPlan.status === 'budget_too_low') {
       const minBudget = currentPlan.minimumDailyBudgetIdr;
@@ -1786,11 +2008,16 @@ async function initPage(): Promise<void> {
       });
     } else {
       planSection = createEmptyState({
-        title: 'Menu untuk slot ini belum tersedia',
-        description: 'Coba pilih kota Indramayu atau ubah mode masak ke Campur.',
-        actionLabel: 'Reset ke Campur',
+        title: 'Belum ada menu yang cocok dengan kombinasi filter',
+        description:
+          'Filter alat masak atau pantangan saat ini menyaring semua menu pada salah satu slot makan. Coba longgarkan filter.',
+        actionLabel: 'Reset semua filter',
         onAction: () => {
           cookingMode = 'campur';
+          kostPrefs = saveKostPreferences(
+            { equipment: 'semua_alat', restrictions: [] },
+            profile.id,
+          );
           recomputePlan(true);
         },
       });

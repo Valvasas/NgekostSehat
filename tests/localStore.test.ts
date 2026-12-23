@@ -8,10 +8,10 @@ import {
 import { buildDailyPlan } from '../src/services/menu';
 
 describe('api/localStore — Konsistensi katalog demo lokal & patokan harga pangan Indramayu', () => {
-  it('menyediakan 6 kota, 24 harga pangan Indramayu, 39 menu (terkalibrasi & sampel), dan 14 lokasi (12 approved + 2 pending)', () => {
+  it('menyediakan 6 kota, 24 harga pangan Indramayu, 42 menu (terkalibrasi & sampel), dan 14 lokasi (12 approved + 2 pending)', () => {
     expect(SAMPLE_CITIES).toHaveLength(6);
     expect(SAMPLE_FOOD_PRICES).toHaveLength(24);
-    expect(SAMPLE_MENUS).toHaveLength(39);
+    expect(SAMPLE_MENUS).toHaveLength(42);
 
     const verifiedMenus = SAMPLE_MENUS.filter((m) => m.verified);
     const sampleMenus = SAMPLE_MENUS.filter((m) => !m.verified);
