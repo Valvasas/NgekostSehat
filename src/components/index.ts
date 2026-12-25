@@ -1,3 +1,5 @@
+import '../lib/fonts';
+
 export { createAppShell, type AppShellOptions } from './appShell';
 export { createBadge, createImtBadge, createVerificationBadge, type BadgeTone } from './badge';
 export { createBottomNav, type NavTabKey } from './bottomNav';
@@ -9,6 +11,7 @@ export { startGuidedTour, type GuidedTourOptions, type TourStep } from './guided
 export { createAppHeader, type AppHeaderOptions } from './header';
 export {
   createBuTiniAvatar,
+  createCharacterArtifactBadge,
   createCurvedStepArrowSvg,
   createLulusTanggalTuaStamp,
   createMiKritingIllustration,
@@ -21,3 +24,9 @@ export { createInputField, type InputFieldHandle, type InputFieldOptions } from 
 export { createMealCard, type MealCardOptions } from './mealCard';
 export { createSkeletonList } from './skeleton';
 export { dismissToast, showToast, type ToastOptions } from './toast';
+export {
+  attach3DTilt,
+  createHero3DKostTray,
+  createIsiPiringku3DPlateWidget,
+  createStoryArtifactVisual,
+} from './visual3d';

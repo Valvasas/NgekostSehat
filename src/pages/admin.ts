@@ -1,5 +1,6 @@
 import '../styles/main.css';
 import {
+  ArrowRight,
   BadgeCheck,
   Check,
   Lock,
@@ -100,11 +101,11 @@ async function initPage(): Promise<void> {
     });
 
     const gateCard = createEl('section', {
-      className: 'sketch-card-emerald mx-auto max-w-lg rounded-3xl bg-white p-7 text-center',
+      className: 'sketch-card-emerald mx-auto max-w-lg rounded-3xl bg-white p-6 text-center sm:p-8',
       children: [
         createEl('span', {
           className:
-            'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-slate-900 bg-slate-900 text-amber-400',
+            'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-slate-900 bg-[#0F172A] text-amber-400',
           children: [createLucideIcon(Lock, { size: 24 })],
         }),
         createEl('h2', {
@@ -112,7 +113,7 @@ async function initPage(): Promise<void> {
           text: 'Akses khusus Admin Verifikator',
         }),
         createEl('p', {
-          className: 'mt-2 text-sm leading-relaxed text-slate-600',
+          className: 'mx-auto mt-2 max-w-[46ch] text-sm leading-relaxed text-slate-600',
           text: userRes.data
             ? `Akun saat ini (${userRes.data.email}) berstatus Mahasiswa. Untuk menjaga keamanan data harga pangan dan moderasi warung, panel ini hanya terbuka untuk peran admin.`
             : 'Masuk memakai akun Admin Verifikator untuk menyetujui warung pending, mengelola harga bahan pangan Kab. Indramayu, dan memverifikasi katalog menu.',
@@ -123,14 +124,15 @@ async function initPage(): Promise<void> {
             enterAdminBtn,
             createEl('a', {
               className:
-                'sketch-press inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-50',
+                'sketch-press inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-[#FAF8F5]',
               attrs: { href: './masuk.html' },
               text: 'Halaman Masuk',
             }),
           ],
         }),
         createEl('p', {
-          className: 'mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500',
+          className:
+            'mt-5 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-medium text-slate-600',
           text: 'Kredensial demo lokal: admin@ngekossehat.id / AdminNgekos2026!',
         }),
       ],
@@ -193,7 +195,7 @@ async function initPage(): Promise<void> {
   function openModalShell(title: string, subtitle: string, body: HTMLElement): void {
     const closeBtn = createEl('button', {
       className:
-        'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer',
+        'ui-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#E4DDD0] bg-white text-slate-700 hover:bg-[#F2EDE4] cursor-pointer',
       attrs: { type: 'button', 'aria-label': COPY.actions.close },
       children: [createLucideIcon(X, { size: 18 })],
       on: { click: closeModal },
@@ -201,28 +203,32 @@ async function initPage(): Promise<void> {
 
     const card = createEl('div', {
       className:
-        'anim-sheet-up relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 shadow-2xl',
+        'anim-sheet-up modal-frame-outer max-h-[90vh] w-full max-w-lg rounded-t-3xl sm:rounded-3xl',
       attrs: { role: 'dialog', 'aria-modal': 'true' },
       children: [
         createEl('div', {
-          className: 'mb-4 flex items-start justify-between gap-3',
+          className:
+            'flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF8F5] px-5 py-4',
           children: [
             createEl('div', {
               children: [
                 createEl('h2', { className: 'text-lg font-extrabold text-slate-900', text: title }),
-                createEl('p', { className: 'text-xs text-slate-500', text: subtitle }),
+                createEl('p', { className: 'mt-0.5 text-xs text-slate-600', text: subtitle }),
               ],
             }),
             closeBtn,
           ],
         }),
-        body,
+        createEl('div', {
+          className: 'modal-scroll-body px-5 py-4',
+          children: [body],
+        }),
       ],
     });
 
     const backdrop = createEl('div', {
       className:
-        'anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4',
+        'anim-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/55 sm:items-center sm:p-4',
       on: {
         click: (e) => {
           if (e.target === backdrop) closeModal();
@@ -710,11 +716,131 @@ async function initPage(): Promise<void> {
       placeFilter === 'semua' ? true : p.status === placeFilter,
     );
 
+    const handleApprovePlace = async (place: Place): Promise<void> => {
+      const res = await setPlaceStatusAsAdmin(place.id, 'approved');
+      if (res.error) {
+        showToast({ message: res.error });
+        return;
+      }
+      showToast({
+        message: `${place.name} disetujui & tayang publik!`,
+      });
+      await refreshAllData();
+    };
+
+    const handleHoldPlace = async (place: Place): Promise<void> => {
+      await setPlaceStatusAsAdmin(place.id, 'pending');
+      showToast({
+        message: `${place.name} dikembalikan ke antrean cek.`,
+      });
+      await refreshAllData();
+    };
+
+    const handleDeletePlace = async (place: Place): Promise<void> => {
+      const ok = await showConfirmDialog({
+        title: `Hapus ${place.name}?`,
+        description:
+          'Lokasi warung/pasar ini akan dihapus dari daftar moderasi dan direktori publik.',
+        confirmLabel: 'Ya, hapus',
+        cancelLabel: 'Batal',
+        variant: 'danger',
+      });
+      if (!ok) return;
+      await deletePlaceAsAdmin(place.id);
+      showToast({ message: `${place.name} dihapus.` });
+      await refreshAllData();
+    };
+
+    const mobileCards = createEl('div', {
+      className: 'space-y-3 md:hidden',
+      children:
+        filtered.length === 0
+          ? [
+              createEl('div', {
+                className: 'warm-card rounded-2xl p-6 text-center text-xs text-slate-500',
+                text: 'Tidak ada lokasi pada filter status ini.',
+              }),
+            ]
+          : filtered.map((place) =>
+              createEl('article', {
+                className: 'warm-card rounded-2xl p-4',
+                children: [
+                  createEl('div', {
+                    className: 'flex items-start justify-between gap-2',
+                    children: [
+                      createEl('div', {
+                        className: 'min-w-0',
+                        children: [
+                          createEl('h3', {
+                            className: 'text-sm font-extrabold text-slate-900',
+                            text: place.name,
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-xs text-slate-600',
+                            text: place.address,
+                          }),
+                        ],
+                      }),
+                      createBadge(
+                        place.status === 'approved'
+                          ? COPY.badges.verifiedPlace
+                          : COPY.badges.pendingPlace,
+                        place.status === 'approved' ? 'emerald' : 'amber',
+                      ),
+                    ],
+                  }),
+                  createEl('div', {
+                    className:
+                      'mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] px-3 py-2 text-xs',
+                    children: [
+                      createBadge(COPY.placeTypeLabels[place.type], 'neutral'),
+                      createEl('span', {
+                        className: 'font-bold text-slate-800 tabular-nums',
+                        text: place.priceRange,
+                      }),
+                    ],
+                  }),
+                  createEl('div', {
+                    className: 'mt-3 flex items-center gap-2',
+                    children: [
+                      place.status === 'pending'
+                        ? createEl('button', {
+                            className:
+                              'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-3 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer',
+                            attrs: { type: 'button' },
+                            children: [createLucideIcon(Check, { size: 14 }), 'Setujui'],
+                            on: { click: () => void handleApprovePlace(place) },
+                          })
+                        : createEl('button', {
+                            className:
+                              'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-[#FAF8F5] cursor-pointer',
+                            attrs: { type: 'button' },
+                            text: 'Tahan',
+                            on: { click: () => void handleHoldPlace(place) },
+                          }),
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                        attrs: {
+                          type: 'button',
+                          'aria-label': `Hapus ${place.name}`,
+                        },
+                        children: [createLucideIcon(Trash2, { size: 15 })],
+                        on: { click: () => void handleDeletePlace(place) },
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ),
+    });
+
     return createEl('div', {
       className: 'space-y-4',
       children: [
         createEl('div', {
-          className: 'flex flex-wrap items-center justify-between gap-3',
+          className:
+            'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
           children: [
             createEl('div', {
               className: 'flex flex-wrap gap-1.5',
@@ -735,8 +861,8 @@ async function initPage(): Promise<void> {
                   className:
                     'ui-tactile min-h-10 rounded-full px-3.5 text-xs tabular-nums cursor-pointer ' +
                     (placeFilter === f.key
-                      ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                      : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                      ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                      : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5]'),
                   attrs: { type: 'button' },
                   text: f.label,
                   on: {
@@ -752,22 +878,24 @@ async function initPage(): Promise<void> {
               label: 'Tambah Lokasi',
               variant: 'primary',
               icon: Plus,
+              className: 'w-full sm:w-auto',
               onClick: openPlaceModal,
             }),
           ],
         }),
+        mobileCards,
         createEl('div', {
-          className: 'overflow-hidden rounded-2xl border border-slate-200 bg-white',
+          className: 'warm-card hidden overflow-hidden rounded-2xl md:block',
           children: [
             createEl('div', {
               className: 'overflow-x-auto',
               children: [
                 createEl('table', {
-                  className: 'w-full min-w-[680px] text-left',
+                  className: 'w-full text-left',
                   children: [
                     createEl('thead', {
                       className:
-                        'border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                        'border-b border-[#E4DDD0] bg-[#FAF8F5] text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
                       children: [
                         createEl('tr', {
                           children: [
@@ -781,7 +909,7 @@ async function initPage(): Promise<void> {
                       ],
                     }),
                     createEl('tbody', {
-                      className: 'divide-y divide-slate-100',
+                      className: 'divide-y divide-[#E4DDD0]',
                       children:
                         filtered.length === 0
                           ? [
@@ -797,10 +925,10 @@ async function initPage(): Promise<void> {
                             ]
                           : filtered.map((place) =>
                               createEl('tr', {
-                                className: 'hover:bg-slate-50/70',
+                                className: 'transition-colors hover:bg-[#FAF8F5]',
                                 children: [
                                   createEl('td', {
-                                    className: 'px-4 py-3',
+                                    className: 'px-4 py-3.5',
                                     children: [
                                       createEl('p', {
                                         className: 'text-xs font-bold text-slate-900',
@@ -813,16 +941,16 @@ async function initPage(): Promise<void> {
                                     ],
                                   }),
                                   createEl('td', {
-                                    className: 'px-4 py-3 text-xs text-slate-700',
+                                    className: 'px-4 py-3.5 text-xs text-slate-700',
                                     text: COPY.placeTypeLabels[place.type],
                                   }),
                                   createEl('td', {
                                     className:
-                                      'px-4 py-3 text-xs font-semibold text-slate-800 tabular-nums',
+                                      'px-4 py-3.5 text-xs font-semibold text-slate-800 tabular-nums',
                                     text: place.priceRange,
                                   }),
                                   createEl('td', {
-                                    className: 'px-4 py-3',
+                                    className: 'px-4 py-3.5',
                                     children: [
                                       createBadge(
                                         place.status === 'approved'
@@ -833,7 +961,7 @@ async function initPage(): Promise<void> {
                                     ],
                                   }),
                                   createEl('td', {
-                                    className: 'px-4 py-3 text-right',
+                                    className: 'px-4 py-3.5 text-right',
                                     children: [
                                       createEl('div', {
                                         className: 'inline-flex items-center justify-end gap-1.5',
@@ -841,71 +969,30 @@ async function initPage(): Promise<void> {
                                           place.status === 'pending'
                                             ? createEl('button', {
                                                 className:
-                                                  'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer',
+                                                  'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#047857] px-3 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer',
                                                 attrs: { type: 'button' },
                                                 children: [
                                                   createLucideIcon(Check, { size: 13 }),
                                                   'Setujui',
                                                 ],
-                                                on: {
-                                                  click: async () => {
-                                                    const res = await setPlaceStatusAsAdmin(
-                                                      place.id,
-                                                      'approved',
-                                                    );
-                                                    if (res.error) {
-                                                      showToast({ message: res.error });
-                                                      return;
-                                                    }
-                                                    showToast({
-                                                      message: `${place.name} disetujui & tayang publik!`,
-                                                    });
-                                                    await refreshAllData();
-                                                  },
-                                                },
+                                                on: { click: () => void handleApprovePlace(place) },
                                               })
                                             : createEl('button', {
                                                 className:
-                                                  'ui-tactile inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer',
+                                                  'ui-tactile inline-flex min-h-10 items-center rounded-xl border border-[#D6CFC2] bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-[#FAF8F5] cursor-pointer',
                                                 attrs: { type: 'button' },
                                                 text: 'Tahan',
-                                                on: {
-                                                  click: async () => {
-                                                    await setPlaceStatusAsAdmin(
-                                                      place.id,
-                                                      'pending',
-                                                    );
-                                                    showToast({
-                                                      message: `${place.name} dikembalikan ke antrean cek.`,
-                                                    });
-                                                    await refreshAllData();
-                                                  },
-                                                },
+                                                on: { click: () => void handleHoldPlace(place) },
                                               }),
                                           createEl('button', {
                                             className:
-                                              'ui-tactile inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                                              'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
                                             attrs: {
                                               type: 'button',
                                               'aria-label': `Hapus ${place.name}`,
                                             },
                                             children: [createLucideIcon(Trash2, { size: 14 })],
-                                            on: {
-                                              click: async () => {
-                                                const ok = await showConfirmDialog({
-                                                  title: `Hapus ${place.name}?`,
-                                                  description:
-                                                    'Lokasi warung/pasar ini akan dihapus dari daftar moderasi dan direktori publik.',
-                                                  confirmLabel: 'Ya, hapus',
-                                                  cancelLabel: 'Batal',
-                                                  variant: 'danger',
-                                                });
-                                                if (!ok) return;
-                                                await deletePlaceAsAdmin(place.id);
-                                                showToast({ message: `${place.name} dihapus.` });
-                                                await refreshAllData();
-                                              },
-                                            },
+                                            on: { click: () => void handleDeletePlace(place) },
                                           }),
                                         ],
                                       }),
@@ -931,10 +1018,25 @@ async function initPage(): Promise<void> {
     );
     const pendingReports = priceReports.filter((r) => r.status === 'pending');
 
+    const handleDeleteFoodPrice = async (item: FoodPriceItem): Promise<void> => {
+      const ok = await showConfirmDialog({
+        title: `Hapus ${item.commodity}?`,
+        description:
+          'Data harga pangan acuan ini akan dihapus dari daftar komoditas Kab. Indramayu.',
+        confirmLabel: 'Ya, hapus',
+        cancelLabel: 'Batal',
+        variant: 'danger',
+      });
+      if (!ok) return;
+      await deleteFoodPriceAsAdmin(item.id);
+      showToast({ message: `${item.commodity} dihapus.` });
+      await refreshAllData();
+    };
+
     const reportsQueueCard =
       pendingReports.length > 0
         ? createEl('section', {
-            className: 'sketch-card-amber rounded-2xl bg-amber-50/70 p-4 space-y-3',
+            className: 'sketch-card-amber space-y-3 rounded-2xl bg-[#FEF3C7]/75 p-4',
             children: [
               createEl('div', {
                 className: 'flex flex-wrap items-center justify-between gap-2',
@@ -942,7 +1044,7 @@ async function initPage(): Promise<void> {
                   createEl('div', {
                     className: 'flex items-center gap-2',
                     children: [
-                      createLucideIcon(Megaphone, { size: 17, className: 'text-amber-700' }),
+                      createLucideIcon(Megaphone, { size: 17, className: 'text-[#B45309]' }),
                       createEl('h3', {
                         className: 'text-sm font-extrabold text-slate-900',
                         text: 'Antrean Laporan Harga Mahasiswa',
@@ -967,7 +1069,7 @@ async function initPage(): Promise<void> {
 
                   return createEl('div', {
                     className:
-                      'flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3.5 sm:flex-row sm:items-center',
+                      'flex flex-col justify-between gap-3 rounded-xl border border-amber-300/80 bg-white p-3.5 sm:flex-row sm:items-center',
                     children: [
                       createEl('div', {
                         className: 'min-w-0 space-y-1',
@@ -986,15 +1088,24 @@ async function initPage(): Promise<void> {
                             ],
                           }),
                           createEl('p', {
-                            className: 'text-xs font-semibold text-slate-700 tabular-nums',
-                            text: `${formatRupiah(report.oldPriceIdr)} → ${formatRupiah(report.reportedPriceIdr)}/${report.unit} · ${report.marketSource}`,
+                            className:
+                              'flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-700 tabular-nums',
+                            children: [
+                              formatRupiah(report.oldPriceIdr),
+                              createLucideIcon(ArrowRight, {
+                                size: 12,
+                                className: 'text-slate-400',
+                              }),
+                              `${formatRupiah(report.reportedPriceIdr)}/${report.unit}`,
+                              `· ${report.marketSource}`,
+                            ],
                           }),
                           createEl('p', {
                             className: 'text-[11px] text-slate-600',
                             text: `${report.reporterName}: “${report.note}”`,
                           }),
                           createEl('p', {
-                            className: 'text-[11px] font-bold text-emerald-700',
+                            className: 'text-[11px] font-bold text-emerald-800',
                             text:
                               impact.affectedMenuCount > 0
                                 ? `Mengkalibrasi otomatis ${impact.affectedMenuCount} menu katalog`
@@ -1007,7 +1118,7 @@ async function initPage(): Promise<void> {
                         children: [
                           createEl('button', {
                             className:
-                              'ui-tactile inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer',
+                              'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-3.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer sm:flex-initial',
                             attrs: { type: 'button' },
                             children: [
                               createLucideIcon(Check, { size: 14 }),
@@ -1030,7 +1141,7 @@ async function initPage(): Promise<void> {
                           }),
                           createEl('button', {
                             className:
-                              'ui-tactile inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-red-50 hover:text-red-700 cursor-pointer',
+                              'ui-tactile inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white px-3.5 text-xs font-bold text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 cursor-pointer',
                             attrs: { type: 'button' },
                             text: 'Tolak',
                             on: {
@@ -1057,12 +1168,96 @@ async function initPage(): Promise<void> {
           })
         : null;
 
+    const mobileCards = createEl('div', {
+      className: 'space-y-3 md:hidden',
+      children: filtered.map((item) =>
+        createEl('article', {
+          className: 'warm-card rounded-2xl p-4',
+          children: [
+            createEl('div', {
+              className: 'flex items-start justify-between gap-2',
+              children: [
+                createEl('h3', {
+                  className: 'text-sm font-extrabold text-slate-900',
+                  text: item.commodity,
+                }),
+                createBadge(FOOD_CAT_LABELS[item.category], 'neutral'),
+              ],
+            }),
+            createEl('div', {
+              className:
+                'mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] p-3',
+              children: [
+                createEl('div', {
+                  children: [
+                    createEl('p', {
+                      className: 'text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                      text: 'Harga Pasar',
+                    }),
+                    createEl('p', {
+                      className: 'mt-0.5 text-sm font-bold text-slate-900 tabular-nums',
+                      text: `${formatRupiah(item.priceIdr)}/${item.unit}`,
+                    }),
+                    createEl('p', {
+                      className: 'mt-0.5 text-[11px] text-slate-500',
+                      text: item.portionAmount,
+                    }),
+                  ],
+                }),
+                createEl('div', {
+                  className: 'border-l border-[#E4DDD0] pl-2.5',
+                  children: [
+                    createEl('p', {
+                      className:
+                        'text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-800',
+                      text: 'Modal / Porsi',
+                    }),
+                    createEl('p', {
+                      className: 'mt-0.5 text-base font-extrabold text-emerald-800 tabular-nums',
+                      text: formatRupiah(item.portionPriceIdr),
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            createEl('p', {
+              className: 'mt-2.5 text-xs text-slate-600',
+              text: `Sumber: ${item.marketSource}`,
+            }),
+            createEl('div', {
+              className: 'mt-3 flex items-center gap-2',
+              children: [
+                createEl('button', {
+                  className:
+                    'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#D6CFC2] bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-900 hover:bg-[#FAF8F5] cursor-pointer',
+                  attrs: { type: 'button' },
+                  children: [createLucideIcon(Pencil, { size: 13 }), 'Edit Harga'],
+                  on: { click: () => openFoodPriceModal(item) },
+                }),
+                createEl('button', {
+                  className:
+                    'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                  attrs: {
+                    type: 'button',
+                    'aria-label': `Hapus ${item.commodity}`,
+                  },
+                  children: [createLucideIcon(Trash2, { size: 15 })],
+                  on: { click: () => void handleDeleteFoodPrice(item) },
+                }),
+              ],
+            }),
+          ],
+        }),
+      ),
+    });
+
     return createEl('div', {
       className: 'space-y-4',
       children: [
         reportsQueueCard,
         createEl('div', {
-          className: 'flex flex-wrap items-center justify-between gap-3',
+          className:
+            'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
           children: [
             createEl('div', {
               className: 'flex flex-wrap gap-1.5',
@@ -1071,8 +1266,8 @@ async function initPage(): Promise<void> {
                   className:
                     'ui-tactile min-h-10 rounded-full px-3.5 text-xs cursor-pointer ' +
                     (foodCatFilter === cat
-                      ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                      : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                      ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                      : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5]'),
                   attrs: { type: 'button' },
                   text: FOOD_CAT_LABELS[cat],
                   on: {
@@ -1088,22 +1283,24 @@ async function initPage(): Promise<void> {
               label: 'Tambah Bahan Pangan',
               variant: 'primary',
               icon: Plus,
+              className: 'w-full sm:w-auto',
               onClick: () => openFoodPriceModal(),
             }),
           ],
         }),
+        mobileCards,
         createEl('div', {
-          className: 'overflow-hidden rounded-2xl border border-slate-200 bg-white',
+          className: 'warm-card hidden overflow-hidden rounded-2xl md:block',
           children: [
             createEl('div', {
               className: 'overflow-x-auto',
               children: [
                 createEl('table', {
-                  className: 'w-full min-w-[720px] text-left',
+                  className: 'w-full text-left',
                   children: [
                     createEl('thead', {
                       className:
-                        'border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                        'border-b border-[#E4DDD0] bg-[#FAF8F5] text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
                       children: [
                         createEl('tr', {
                           children: [
@@ -1124,13 +1321,13 @@ async function initPage(): Promise<void> {
                       ],
                     }),
                     createEl('tbody', {
-                      className: 'divide-y divide-slate-100',
+                      className: 'divide-y divide-[#E4DDD0]',
                       children: filtered.map((item) =>
                         createEl('tr', {
-                          className: 'hover:bg-slate-50/70',
+                          className: 'transition-colors hover:bg-[#FAF8F5]',
                           children: [
                             createEl('td', {
-                              className: 'px-4 py-3',
+                              className: 'px-4 py-3.5',
                               children: [
                                 createEl('p', {
                                   className: 'text-xs font-bold text-slate-900',
@@ -1144,59 +1341,44 @@ async function initPage(): Promise<void> {
                             }),
                             createEl('td', {
                               className:
-                                'px-4 py-3 text-right text-xs font-bold text-slate-900 tabular-nums',
+                                'px-4 py-3.5 text-right text-xs font-bold text-slate-900 tabular-nums',
                               text: `${formatRupiah(item.priceIdr)}/${item.unit}`,
                             }),
                             createEl('td', {
-                              className: 'px-4 py-3 text-xs text-slate-700',
+                              className: 'px-4 py-3.5 text-xs text-slate-700',
                               text: item.portionAmount,
                             }),
                             createEl('td', {
                               className:
-                                'px-4 py-3 text-right text-xs font-extrabold text-emerald-700 tabular-nums',
+                                'px-4 py-3.5 text-right text-xs font-extrabold text-emerald-800 tabular-nums',
                               text: formatRupiah(item.portionPriceIdr),
                             }),
                             createEl('td', {
-                              className: 'px-4 py-3 text-[11px] text-slate-600',
+                              className: 'px-4 py-3.5 text-[11px] text-slate-600',
                               text: item.marketSource,
                             }),
                             createEl('td', {
-                              className: 'px-4 py-3 text-right',
+                              className: 'px-4 py-3.5 text-right',
                               children: [
                                 createEl('div', {
                                   className: 'inline-flex items-center gap-1.5',
                                   children: [
                                     createEl('button', {
                                       className:
-                                        'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer',
+                                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#D6CFC2] bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-900 hover:bg-[#FAF8F5] cursor-pointer',
                                       attrs: { type: 'button' },
                                       children: [createLucideIcon(Pencil, { size: 13 }), 'Edit'],
                                       on: { click: () => openFoodPriceModal(item) },
                                     }),
                                     createEl('button', {
                                       className:
-                                        'ui-tactile inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                                        'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
                                       attrs: {
                                         type: 'button',
                                         'aria-label': `Hapus ${item.commodity}`,
                                       },
                                       children: [createLucideIcon(Trash2, { size: 14 })],
-                                      on: {
-                                        click: async () => {
-                                          const ok = await showConfirmDialog({
-                                            title: `Hapus ${item.commodity}?`,
-                                            description:
-                                              'Data harga pangan acuan ini akan dihapus dari daftar komoditas Kab. Indramayu.',
-                                            confirmLabel: 'Ya, hapus',
-                                            cancelLabel: 'Batal',
-                                            variant: 'danger',
-                                          });
-                                          if (!ok) return;
-                                          await deleteFoodPriceAsAdmin(item.id);
-                                          showToast({ message: `${item.commodity} dihapus.` });
-                                          await refreshAllData();
-                                        },
-                                      },
+                                      on: { click: () => void handleDeleteFoodPrice(item) },
                                     }),
                                   ],
                                 }),
@@ -1224,11 +1406,144 @@ async function initPage(): Promise<void> {
       return true;
     });
 
+    const handleToggleMenuVerified = async (menu: MenuItem): Promise<void> => {
+      await toggleMenuVerifiedAsAdmin(menu.id, !menu.verified);
+      showToast({
+        message: menu.verified
+          ? `${menu.name} ditandai sebagai sampel.`
+          : `${menu.name} berhasil diverifikasi!`,
+      });
+      await refreshAllData();
+    };
+
+    const handleDeleteMenu = async (menu: MenuItem): Promise<void> => {
+      const ok = await showConfirmDialog({
+        title: `Hapus menu ${menu.name}?`,
+        description: 'Menu ini akan dihapus dari katalog rekomendasi harian.',
+        confirmLabel: 'Ya, hapus',
+        cancelLabel: 'Batal',
+        variant: 'danger',
+      });
+      if (!ok) return;
+      await deleteMenuAsAdmin(menu.id);
+      showToast({ message: `Menu ${menu.name} dihapus.` });
+      await refreshAllData();
+    };
+
+    const mobileCards = createEl('div', {
+      className: 'space-y-3 md:hidden',
+      children:
+        filtered.length === 0
+          ? [
+              createEl('div', {
+                className: 'warm-card rounded-2xl p-6 text-center text-xs text-slate-500',
+                text: 'Tidak ada menu yang cocok dengan filter ini.',
+              }),
+            ]
+          : filtered.map((menu) =>
+              createEl('article', {
+                className: 'warm-card rounded-2xl p-4',
+                children: [
+                  createEl('div', {
+                    className: 'flex items-start justify-between gap-2',
+                    children: [
+                      createEl('div', {
+                        className: 'min-w-0',
+                        children: [
+                          createEl('h3', {
+                            className: 'text-sm font-extrabold text-slate-900',
+                            text: menu.name,
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-xs text-slate-500',
+                            text: `${COPY.mealSlotLabels[menu.mealType]} · ${
+                              menu.tags.includes('beli_jadi') ? 'Beli jadi' : 'Masak sendiri'
+                            }`,
+                          }),
+                        ],
+                      }),
+                      createBadge(
+                        menu.verified ? COPY.badges.verifiedMenu : COPY.badges.sampleMenu,
+                        menu.verified ? 'emerald' : 'amber',
+                      ),
+                    ],
+                  }),
+                  createEl('div', {
+                    className:
+                      'mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] p-3',
+                    children: [
+                      createEl('div', {
+                        children: [
+                          createEl('p', {
+                            className:
+                              'text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                            text: 'Harga Estimasi',
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-sm font-extrabold text-slate-900 tabular-nums',
+                            text: formatRupiah(menu.priceIdr),
+                          }),
+                        ],
+                      }),
+                      createEl('div', {
+                        className: 'border-l border-[#E4DDD0] pl-2.5',
+                        children: [
+                          createEl('p', {
+                            className:
+                              'text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                            text: 'Gizi',
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-sm font-bold text-emerald-800 tabular-nums',
+                            text: `${formatKalori(menu.kcal)} · ${Math.round(menu.proteinG)}g`,
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  createEl('div', {
+                    className: 'mt-3 flex items-center gap-2',
+                    children: [
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold cursor-pointer ' +
+                          (menu.verified
+                            ? 'border border-[#D6CFC2] bg-white text-slate-700 hover:bg-[#FAF8F5]'
+                            : 'bg-[#047857] text-white hover:bg-emerald-800'),
+                        attrs: { type: 'button' },
+                        children: [
+                          createLucideIcon(BadgeCheck, { size: 14 }),
+                          menu.verified ? 'Batalkan' : 'Verifikasi',
+                        ],
+                        on: { click: () => void handleToggleMenuVerified(menu) },
+                      }),
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5] cursor-pointer',
+                        attrs: { type: 'button', 'aria-label': `Edit ${menu.name}` },
+                        children: [createLucideIcon(Pencil, { size: 14 })],
+                        on: { click: () => openMenuModal(menu) },
+                      }),
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                        attrs: { type: 'button', 'aria-label': `Hapus ${menu.name}` },
+                        children: [createLucideIcon(Trash2, { size: 15 })],
+                        on: { click: () => void handleDeleteMenu(menu) },
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ),
+    });
+
     return createEl('div', {
       className: 'space-y-4',
       children: [
         createEl('div', {
-          className: 'flex flex-wrap items-center justify-between gap-3',
+          className:
+            'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
           children: [
             createEl('div', {
               className: 'flex flex-wrap gap-1.5',
@@ -1238,8 +1553,8 @@ async function initPage(): Promise<void> {
                     className:
                       'ui-tactile min-h-10 rounded-full px-3 text-xs cursor-pointer ' +
                       (menuSlotFilter === slot
-                        ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                        : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                        ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                        : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5]'),
                     attrs: { type: 'button' },
                     text: slot === 'semua' ? 'Semua Slot' : COPY.mealSlotLabels[slot],
                     on: {
@@ -1255,8 +1570,8 @@ async function initPage(): Promise<void> {
                     className:
                       'ui-tactile min-h-10 rounded-full px-3 text-xs cursor-pointer ' +
                       (menuStatusFilter === st
-                        ? 'border-[1.5px] border-slate-900 bg-slate-900 font-bold text-white'
-                        : 'border border-slate-200 bg-slate-100 font-medium text-slate-700 hover:bg-slate-200'),
+                        ? 'border-[1.5px] border-[#0F172A] bg-[#0F172A] font-bold text-white'
+                        : 'border border-[#E4DDD0] bg-[#F2EDE4] font-medium text-slate-700 hover:bg-white'),
                     attrs: { type: 'button' },
                     text:
                       st === 'semua'
@@ -1278,22 +1593,24 @@ async function initPage(): Promise<void> {
               label: 'Tambah Menu',
               variant: 'primary',
               icon: Plus,
+              className: 'w-full sm:w-auto',
               onClick: () => openMenuModal(),
             }),
           ],
         }),
+        mobileCards,
         createEl('div', {
-          className: 'overflow-hidden rounded-2xl border border-slate-200 bg-white',
+          className: 'warm-card hidden overflow-hidden rounded-2xl md:block',
           children: [
             createEl('div', {
               className: 'overflow-x-auto',
               children: [
                 createEl('table', {
-                  className: 'w-full min-w-[720px] text-left',
+                  className: 'w-full text-left',
                   children: [
                     createEl('thead', {
                       className:
-                        'border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                        'border-b border-[#E4DDD0] bg-[#FAF8F5] text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
                       children: [
                         createEl('tr', {
                           children: [
@@ -1308,113 +1625,112 @@ async function initPage(): Promise<void> {
                       ],
                     }),
                     createEl('tbody', {
-                      className: 'divide-y divide-slate-100',
-                      children: filtered.map((menu) =>
-                        createEl('tr', {
-                          className: 'hover:bg-slate-50/70',
-                          children: [
-                            createEl('td', {
-                              className: 'px-4 py-3',
-                              children: [
-                                createEl('p', {
-                                  className: 'text-xs font-bold text-slate-900',
-                                  text: menu.name,
-                                }),
-                                createEl('p', {
-                                  className: 'text-[11px] text-slate-500',
-                                  text: menu.tags.includes('beli_jadi')
-                                    ? 'Beli jadi'
-                                    : 'Masak sendiri',
-                                }),
-                              ],
-                            }),
-                            createEl('td', {
-                              className: 'px-4 py-3 text-xs text-slate-700',
-                              text: COPY.mealSlotLabels[menu.mealType],
-                            }),
-                            createEl('td', {
-                              className:
-                                'px-4 py-3 text-right text-xs font-bold text-slate-900 tabular-nums',
-                              text: formatRupiah(menu.priceIdr),
-                            }),
-                            createEl('td', {
-                              className: 'px-4 py-3 text-right text-xs text-slate-600 tabular-nums',
-                              text: `${formatKalori(menu.kcal)} · ${Math.round(menu.proteinG)}g`,
-                            }),
-                            createEl('td', {
-                              className: 'px-4 py-3',
-                              children: [
-                                createBadge(
-                                  menu.verified ? COPY.badges.verifiedMenu : COPY.badges.sampleMenu,
-                                  menu.verified ? 'emerald' : 'amber',
-                                ),
-                              ],
-                            }),
-                            createEl('td', {
-                              className: 'px-4 py-3 text-right',
-                              children: [
-                                createEl('div', {
-                                  className: 'inline-flex items-center gap-1.5',
-                                  children: [
-                                    createEl('button', {
-                                      className:
-                                        'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ' +
-                                        (menu.verified
-                                          ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                          : 'bg-emerald-700 text-white hover:bg-emerald-800'),
-                                      attrs: { type: 'button' },
-                                      children: [
-                                        createLucideIcon(BadgeCheck, { size: 13 }),
-                                        menu.verified ? 'Batalkan' : 'Verifikasi',
-                                      ],
-                                      on: {
-                                        click: async () => {
-                                          await toggleMenuVerifiedAsAdmin(menu.id, !menu.verified);
-                                          showToast({
-                                            message: menu.verified
-                                              ? `${menu.name} ditandai sebagai sampel.`
-                                              : `${menu.name} berhasil diverifikasi!`,
-                                          });
-                                          await refreshAllData();
-                                        },
-                                      },
-                                    }),
-                                    createEl('button', {
-                                      className:
-                                        'ui-tactile inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer',
-                                      attrs: { type: 'button', 'aria-label': `Edit ${menu.name}` },
-                                      children: [createLucideIcon(Pencil, { size: 13 })],
-                                      on: { click: () => openMenuModal(menu) },
-                                    }),
-                                    createEl('button', {
-                                      className:
-                                        'ui-tactile inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer',
-                                      attrs: { type: 'button', 'aria-label': `Hapus ${menu.name}` },
-                                      children: [createLucideIcon(Trash2, { size: 14 })],
-                                      on: {
-                                        click: async () => {
-                                          const ok = await showConfirmDialog({
-                                            title: `Hapus menu ${menu.name}?`,
-                                            description:
-                                              'Menu ini akan dihapus dari katalog rekomendasi harian.',
-                                            confirmLabel: 'Ya, hapus',
-                                            cancelLabel: 'Batal',
-                                            variant: 'danger',
-                                          });
-                                          if (!ok) return;
-                                          await deleteMenuAsAdmin(menu.id);
-                                          showToast({ message: `Menu ${menu.name} dihapus.` });
-                                          await refreshAllData();
-                                        },
-                                      },
-                                    }),
-                                  ],
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                      ),
+                      className: 'divide-y divide-[#E4DDD0]',
+                      children:
+                        filtered.length === 0
+                          ? [
+                              createEl('tr', {
+                                children: [
+                                  createEl('td', {
+                                    className: 'px-4 py-8 text-center text-xs text-slate-500',
+                                    attrs: { colspan: 6 },
+                                    text: 'Tidak ada menu yang cocok dengan filter ini.',
+                                  }),
+                                ],
+                              }),
+                            ]
+                          : filtered.map((menu) =>
+                              createEl('tr', {
+                                className: 'transition-colors hover:bg-[#FAF8F5]',
+                                children: [
+                                  createEl('td', {
+                                    className: 'px-4 py-3.5',
+                                    children: [
+                                      createEl('p', {
+                                        className: 'text-xs font-bold text-slate-900',
+                                        text: menu.name,
+                                      }),
+                                      createEl('p', {
+                                        className: 'text-[11px] text-slate-500',
+                                        text: menu.tags.includes('beli_jadi')
+                                          ? 'Beli jadi'
+                                          : 'Masak sendiri',
+                                      }),
+                                    ],
+                                  }),
+                                  createEl('td', {
+                                    className: 'px-4 py-3.5 text-xs text-slate-700',
+                                    text: COPY.mealSlotLabels[menu.mealType],
+                                  }),
+                                  createEl('td', {
+                                    className:
+                                      'px-4 py-3.5 text-right text-xs font-bold text-slate-900 tabular-nums',
+                                    text: formatRupiah(menu.priceIdr),
+                                  }),
+                                  createEl('td', {
+                                    className:
+                                      'px-4 py-3.5 text-right text-xs text-slate-600 tabular-nums',
+                                    text: `${formatKalori(menu.kcal)} · ${Math.round(menu.proteinG)}g`,
+                                  }),
+                                  createEl('td', {
+                                    className: 'px-4 py-3.5',
+                                    children: [
+                                      createBadge(
+                                        menu.verified
+                                          ? COPY.badges.verifiedMenu
+                                          : COPY.badges.sampleMenu,
+                                        menu.verified ? 'emerald' : 'amber',
+                                      ),
+                                    ],
+                                  }),
+                                  createEl('td', {
+                                    className: 'px-4 py-3.5 text-right',
+                                    children: [
+                                      createEl('div', {
+                                        className: 'inline-flex items-center gap-1.5',
+                                        children: [
+                                          createEl('button', {
+                                            className:
+                                              'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-xs font-bold cursor-pointer ' +
+                                              (menu.verified
+                                                ? 'border border-[#D6CFC2] bg-white text-slate-700 hover:bg-[#FAF8F5]'
+                                                : 'bg-[#047857] text-white hover:bg-emerald-800'),
+                                            attrs: { type: 'button' },
+                                            children: [
+                                              createLucideIcon(BadgeCheck, { size: 13 }),
+                                              menu.verified ? 'Batalkan' : 'Verifikasi',
+                                            ],
+                                            on: {
+                                              click: () => void handleToggleMenuVerified(menu),
+                                            },
+                                          }),
+                                          createEl('button', {
+                                            className:
+                                              'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-600 hover:border-slate-900 hover:bg-[#FAF8F5] cursor-pointer',
+                                            attrs: {
+                                              type: 'button',
+                                              'aria-label': `Edit ${menu.name}`,
+                                            },
+                                            children: [createLucideIcon(Pencil, { size: 13 })],
+                                            on: { click: () => openMenuModal(menu) },
+                                          }),
+                                          createEl('button', {
+                                            className:
+                                              'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[#D6CFC2] bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                                            attrs: {
+                                              type: 'button',
+                                              'aria-label': `Hapus ${menu.name}`,
+                                            },
+                                            children: [createLucideIcon(Trash2, { size: 14 })],
+                                            on: { click: () => void handleDeleteMenu(menu) },
+                                          }),
+                                        ],
+                                      }),
+                                    ],
+                                  }),
+                                ],
+                              }),
+                            ),
                     }),
                   ],
                 }),
@@ -1434,7 +1750,7 @@ async function initPage(): Promise<void> {
     const verifiedMenusCount = menus.filter((m) => m.verified).length;
 
     const kpiRow = createEl('section', {
-      className: 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4',
+      className: 'grid grid-cols-2 gap-3 lg:grid-cols-4',
       children: [
         {
           label: 'MENU TERVERIFIKASI',
@@ -1449,13 +1765,13 @@ async function initPage(): Promise<void> {
           tone: totalPending > 0 ? 'amber' : 'neutral',
         },
         {
-          label: 'BAHAN PANGAN INDRAMAYU',
+          label: 'BAHAN PANGAN',
           value: String(foodPrices.length),
           hint: 'Patokan pokok, protein, sayur',
-          tone: 'sky',
+          tone: 'neutral',
         },
         {
-          label: 'LOKASI AKTIF PUBLIK',
+          label: 'LOKASI PUBLIK',
           value: String(approvedCount),
           hint: 'Tayang di halaman Lokasi',
           tone: 'emerald',
@@ -1465,20 +1781,24 @@ async function initPage(): Promise<void> {
           className:
             'rounded-2xl p-4 ' +
             (kpi.tone === 'amber'
-              ? 'sketch-card-amber bg-amber-50'
+              ? 'sketch-card-amber bg-[#FEF3C7]/80'
               : kpi.tone === 'emerald'
                 ? 'sketch-card-emerald bg-white'
-                : 'border border-slate-200 bg-white'),
+                : 'warm-card'),
           children: [
             createEl('p', {
-              className: 'text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+              className:
+                'text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500 sm:text-[11px]',
               text: kpi.label,
             }),
             createEl('p', {
-              className: 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums',
+              className: 'mt-1 text-2xl font-extrabold text-slate-900 tabular-nums sm:text-3xl',
               text: kpi.value,
             }),
-            createEl('p', { className: 'mt-1 text-xs text-slate-600', text: kpi.hint }),
+            createEl('p', {
+              className: 'mt-1 text-[11px] leading-snug text-slate-600 sm:text-xs',
+              text: kpi.hint,
+            }),
           ],
         }),
       ),
@@ -1486,7 +1806,7 @@ async function initPage(): Promise<void> {
 
     const tabBar = createEl('div', {
       className:
-        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5',
+        'flex flex-col gap-2.5 rounded-2xl border border-[#E4DDD0] bg-[#F2EDE4] p-2.5 lg:flex-row lg:items-center lg:justify-between',
       children: [
         createEl('div', {
           className: 'flex flex-wrap gap-1.5',
@@ -1511,19 +1831,19 @@ async function initPage(): Promise<void> {
             const active = activeTab === tab.key;
             return createEl('button', {
               className:
-                'ui-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm cursor-pointer ' +
+                'ui-tactile inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:flex-initial sm:justify-start sm:text-sm cursor-pointer ' +
                 (active
-                  ? 'bg-slate-900 font-bold text-white'
-                  : 'font-semibold text-slate-700 hover:bg-slate-100'),
+                  ? 'bg-[#0F172A] font-bold text-white shadow-sm'
+                  : 'border border-[#E4DDD0] bg-white font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900'),
               attrs: { type: 'button', role: 'tab', 'aria-selected': String(active) },
               children: [
-                createLucideIcon(tab.icon, { size: 16 }),
-                tab.label,
+                createLucideIcon(tab.icon, { size: 15, className: 'shrink-0' }),
+                createEl('span', { className: 'truncate', text: tab.label }),
                 'badge' in tab && tab.badge
                   ? createEl('span', {
                       className: active
                         ? 'rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-slate-900 tabular-nums'
-                        : 'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900 tabular-nums',
+                        : 'rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums',
                       text: tab.badge,
                     })
                   : null,
@@ -1541,6 +1861,7 @@ async function initPage(): Promise<void> {
           label: 'Reset Data Demo Awal',
           variant: 'secondary',
           icon: RotateCcw,
+          className: 'w-full lg:w-auto',
           onClick: async () => {
             const ok = await showConfirmDialog({
               title: 'Reset seluruh data demo?',
@@ -1575,7 +1896,10 @@ async function initPage(): Promise<void> {
       activeTab: 'admin',
       title: 'Panel Admin & Verifikasi',
       subtitle: 'Moderasi warung komunitas, harga bahan pangan Kab. Indramayu, dan katalog menu',
-      headerAction: createBadge('Mode Admin Aktif', 'sky'),
+      headerAction: createEl('div', {
+        className: 'hidden sm:inline-flex',
+        children: [createBadge('Mode Admin Aktif', 'sky')],
+      }),
       content: workspaceEl,
     }),
     modalMount,

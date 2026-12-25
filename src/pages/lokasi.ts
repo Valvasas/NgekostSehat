@@ -92,18 +92,18 @@ async function initPage(): Promise<void> {
   function renderTopTabBar(): HTMLElement {
     return createEl('div', {
       className:
-        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5',
+        'flex flex-col gap-2.5 rounded-2xl border border-[#E4DDD0] bg-[#F2EDE4] p-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
       children: [
         createEl('div', {
-          className: 'flex flex-wrap gap-1.5',
+          className: 'grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap',
           attrs: { role: 'tablist', 'aria-label': 'Mode tampilan lokasi' },
           children: [
             createEl('button', {
               className:
-                'ui-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm cursor-pointer ' +
+                'ui-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm cursor-pointer sm:w-auto sm:justify-start ' +
                 (activeTab === 'places'
-                  ? 'bg-emerald-700 font-bold text-white'
-                  : 'font-semibold text-slate-700 hover:bg-slate-100'),
+                  ? 'bg-[#047857] font-bold text-white shadow-sm'
+                  : 'border border-[#E4DDD0] bg-white font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900'),
               attrs: {
                 type: 'button',
                 role: 'tab',
@@ -124,10 +124,10 @@ async function initPage(): Promise<void> {
             }),
             createEl('button', {
               className:
-                'ui-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm cursor-pointer ' +
+                'ui-tactile inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm cursor-pointer sm:w-auto sm:justify-start ' +
                 (activeTab === 'prices'
-                  ? 'bg-emerald-700 font-bold text-white'
-                  : 'font-semibold text-slate-700 hover:bg-slate-100'),
+                  ? 'bg-[#047857] font-bold text-white shadow-sm'
+                  : 'border border-[#E4DDD0] bg-white font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900'),
               attrs: {
                 type: 'button',
                 role: 'tab',
@@ -153,6 +153,7 @@ async function initPage(): Promise<void> {
               label: 'Tambah Info Warung',
               variant: 'accent',
               icon: Plus,
+              className: 'w-full sm:w-auto',
               onClick: () => {
                 viewMode = 'form';
                 render();
@@ -160,7 +161,7 @@ async function initPage(): Promise<void> {
             })
           : createEl('a', {
               className:
-                'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100',
+                'ui-tactile inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#D6CFC2] bg-white px-4 text-xs font-bold text-slate-800 hover:border-slate-900 hover:bg-[#FAF8F5] sm:w-auto',
               attrs: { href: './admin.html' },
               children: [
                 createLucideIcon(ShieldCheck, { size: 15, className: 'text-emerald-700' }),
@@ -184,7 +185,7 @@ async function initPage(): Promise<void> {
     });
 
     const controlRow = createEl('section', {
-      className: 'grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-12',
+      className: 'grid gap-4 rounded-2xl border border-[#E4DDD0] bg-[#F2EDE4] p-4 lg:grid-cols-12',
       children: [
         createEl('div', {
           className: 'lg:col-span-5',
@@ -205,7 +206,7 @@ async function initPage(): Promise<void> {
           ],
         }),
         createEl('div', {
-          className: 'space-y-2 lg:col-span-7',
+          className: 'space-y-2.5 lg:col-span-7',
           children: [
             createEl('p', {
               className: 'text-xs font-bold text-slate-700',
@@ -224,10 +225,10 @@ async function initPage(): Promise<void> {
                 const active = activeFilter === item.key;
                 return createEl('button', {
                   className:
-                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-xs cursor-pointer ' +
+                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-xs cursor-pointer ' +
                     (active
-                      ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                      : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                      ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                      : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5]'),
                   attrs: { type: 'button', 'aria-pressed': String(active) },
                   children: [active ? createLucideIcon(Check, { size: 13 }) : null, item.label],
                   on: {
@@ -240,14 +241,14 @@ async function initPage(): Promise<void> {
               }),
             }),
             createEl('div', {
-              className: 'flex flex-wrap items-center gap-1.5 pt-1',
+              className: 'flex flex-wrap items-center gap-1.5 pt-0.5',
               children: [
                 createEl('button', {
                   className:
-                    'ui-tactile min-h-9 rounded-full px-3 text-[11px] cursor-pointer ' +
+                    'ui-tactile min-h-10 rounded-full px-3 text-[11px] cursor-pointer ' +
                     (!activeCityId
-                      ? 'border border-emerald-700 bg-emerald-700 font-bold text-white'
-                      : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'),
+                      ? 'border border-[#0F172A] bg-[#0F172A] font-bold text-white'
+                      : 'border border-[#D6CFC2] bg-white font-semibold text-slate-700 hover:bg-[#FAF8F5]'),
                   attrs: { type: 'button' },
                   text: 'Semua Kota',
                   on: {
@@ -261,10 +262,10 @@ async function initPage(): Promise<void> {
                   const active = c.id === activeCityId;
                   return createEl('button', {
                     className:
-                      'ui-tactile min-h-9 rounded-full px-3 text-[11px] cursor-pointer ' +
+                      'ui-tactile min-h-10 rounded-full px-3 text-[11px] tabular-nums cursor-pointer ' +
                       (active
-                        ? 'border border-emerald-700 bg-emerald-700 font-bold text-white'
-                        : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'),
+                        ? 'border border-[#0F172A] bg-[#0F172A] font-bold text-white'
+                        : 'border border-[#D6CFC2] bg-white font-semibold text-slate-700 hover:bg-[#FAF8F5]'),
                     attrs: { type: 'button' },
                     text: `${c.name} ×${c.priceIndex}`,
                     on: {
@@ -321,51 +322,69 @@ async function initPage(): Promise<void> {
 
         return createEl('article', {
           className:
-            'flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-emerald-300',
+            'warm-card warm-card-interactive flex flex-col justify-between rounded-2xl p-4 sm:p-5',
           children: [
             createEl('div', {
-              className: 'flex items-start justify-between gap-3',
+              className: 'space-y-2.5',
               children: [
                 createEl('div', {
-                  className: 'flex min-w-0 items-start gap-3',
+                  className: 'flex items-start justify-between gap-2.5',
                   children: [
-                    createEl('span', {
-                      className:
-                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-emerald-50 text-emerald-700',
-                      children: [createLucideIcon(Store, { size: 20 })],
-                    }),
                     createEl('div', {
-                      className: 'min-w-0',
+                      className: 'flex min-w-0 items-start gap-3',
                       children: [
-                        createEl('h3', {
-                          className: 'text-sm font-bold text-slate-900',
-                          text: place.name,
+                        createEl('span', {
+                          className:
+                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-slate-900 bg-[#ECFDF5] text-emerald-700',
+                          children: [createLucideIcon(Store, { size: 20 })],
                         }),
-                        createEl('p', {
-                          className: 'mt-0.5 text-xs text-slate-600',
-                          text: `${COPY.placeTypeLabels[place.type]} · ${place.address}`,
+                        createEl('div', {
+                          className: 'min-w-0',
+                          children: [
+                            createEl('div', {
+                              className: 'flex flex-wrap items-center gap-1.5',
+                              children: [
+                                createBadge(COPY.placeTypeLabels[place.type], 'neutral'),
+                                createBadge(COPY.badges.verifiedPlace, 'emerald'),
+                              ],
+                            }),
+                            createEl('h3', {
+                              className: 'mt-1.5 text-base font-extrabold text-slate-900',
+                              text: place.name,
+                            }),
+                          ],
                         }),
                       ],
                     }),
                   ],
                 }),
-                createBadge(COPY.badges.verifiedPlace, 'emerald'),
+                createEl('p', {
+                  className: 'flex items-start gap-1.5 text-xs leading-relaxed text-slate-600',
+                  children: [
+                    createLucideIcon(MapPin, {
+                      size: 14,
+                      className: 'mt-0.5 shrink-0 text-slate-400',
+                    }),
+                    createEl('span', { text: place.address }),
+                  ],
+                }),
               ],
             }),
             createEl('div', {
               className:
-                'mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs',
+                'mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E4DDD0] pt-3',
               children: [
                 createEl('span', {
-                  className: 'font-semibold text-slate-700 tabular-nums',
+                  className:
+                    'inline-flex items-center rounded-lg border border-[#E4DDD0] bg-[#FAF8F5] px-2.5 py-1 text-xs font-extrabold text-slate-900 tabular-nums',
                   text: place.priceRange,
                 }),
                 createEl('div', {
-                  className: 'flex items-center gap-1',
+                  className: 'flex items-center gap-1.5',
                   children: [
                     createEl('button', {
                       className:
-                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer',
+                        'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#E4DDD0] bg-white px-3 text-xs font-bold text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5] cursor-pointer',
                       attrs: { type: 'button', title: 'Salin alamat' },
                       children: [createLucideIcon(Copy, { size: 13 }), 'Salin'],
                       on: {
@@ -381,7 +400,7 @@ async function initPage(): Promise<void> {
                     }),
                     createEl('a', {
                       className:
-                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-bold text-emerald-700 hover:bg-emerald-50',
+                        'ui-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3 text-xs font-bold text-emerald-800 hover:border-emerald-600 hover:bg-emerald-100',
                       attrs: { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer' },
                       children: ['Buka Maps', createLucideIcon(ExternalLink, { size: 14 })],
                     }),
@@ -397,7 +416,7 @@ async function initPage(): Promise<void> {
     const indexNote = createEl('div', {
       className: 'flex items-center gap-2 text-xs text-slate-600',
       children: [
-        createLucideIcon(Search, { size: 14, className: 'text-slate-400' }),
+        createLucideIcon(Search, { size: 14, className: 'shrink-0 text-slate-400' }),
         createEl('span', {
           text: city
             ? `Menampilkan ${filtered.length} lokasi terverifikasi di ${city.name} (indeks harga ×${city.priceIndex}).`
@@ -414,7 +433,7 @@ async function initPage(): Promise<void> {
 
     const contributeCta = createEl('section', {
       className:
-        'sketch-card-amber flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 p-5',
+        'sketch-card-amber flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#FEF3C7]/80 p-5 sm:flex-row sm:items-center',
       children: [
         createEl('div', {
           className: 'flex items-center gap-3',
@@ -427,7 +446,7 @@ async function initPage(): Promise<void> {
                   text: 'Nemu warteg porsi barokah atau pasar murah dekat kostmu?',
                 }),
                 createEl('p', {
-                  className: 'text-xs text-slate-700',
+                  className: 'mt-0.5 text-xs text-slate-700',
                   text: 'Usulanmu masuk meja kurasi dulu biar tampil jujur dan terverifikasi buat semua anak kost.',
                 }),
               ],
@@ -438,6 +457,7 @@ async function initPage(): Promise<void> {
           label: 'Tambah Info Warung',
           variant: 'accent',
           icon: Plus,
+          className: 'w-full sm:w-auto',
           onClick: () => {
             viewMode = 'form';
             render();
@@ -450,9 +470,10 @@ async function initPage(): Promise<void> {
   }
 
   function renderFoodPricesTab(): HTMLElement[] {
-    const tbody = createEl('tbody', { className: 'divide-y divide-slate-100' });
+    const tbody = createEl('tbody', { className: 'divide-y divide-[#E4DDD0]' });
+    const mobileCardsWrap = createEl('div', { className: 'space-y-3 md:hidden' });
     const countLabel = createEl('p', {
-      className: 'text-xs font-medium text-slate-600 tabular-nums',
+      className: 'text-xs font-semibold text-slate-700 tabular-nums',
     });
 
     function closeModal(): void {
@@ -489,7 +510,7 @@ async function initPage(): Promise<void> {
 
       const impactEl = createEl('div', {
         className:
-          'rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-slate-800',
+          'rounded-xl border border-emerald-200 bg-[#ECFDF5] p-3 text-xs leading-relaxed text-slate-800',
       });
 
       const updateImpact = (): void => {
@@ -520,7 +541,7 @@ async function initPage(): Promise<void> {
 
       const closeBtn = createEl('button', {
         className:
-          'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer',
+          'ui-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#E4DDD0] bg-white text-slate-700 hover:bg-[#F2EDE4] cursor-pointer',
         attrs: { type: 'button', 'aria-label': COPY.actions.close },
         children: [createLucideIcon(X, { size: 18 })],
         on: { click: closeModal },
@@ -535,7 +556,7 @@ async function initPage(): Promise<void> {
       });
 
       const form = createEl('form', {
-        className: 'space-y-3',
+        className: 'space-y-3.5',
         attrs: { novalidate: '' },
         on: {
           submit: async (e) => {
@@ -569,16 +590,17 @@ async function initPage(): Promise<void> {
 
       const sheet = createEl('div', {
         className:
-          'anim-sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 shadow-2xl',
+          'anim-sheet-up modal-frame-outer max-h-[90vh] w-full max-w-md rounded-t-3xl sm:rounded-3xl',
         attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rep-modal-title' },
         children: [
           createEl('div', {
-            className: 'mb-4 flex items-start justify-between gap-3',
+            className:
+              'flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF8F5] px-5 py-4',
             children: [
               createEl('div', {
                 children: [
                   createEl('p', {
-                    className: 'text-[11px] font-bold uppercase tracking-[0.06em] text-amber-700',
+                    className: 'text-[11px] font-bold uppercase tracking-[0.06em] text-[#B45309]',
                     text: 'Crowdsourcing Harga Pasar',
                   }),
                   createEl('h2', {
@@ -587,7 +609,7 @@ async function initPage(): Promise<void> {
                     text: `Lapor Harga: ${item.commodity}`,
                   }),
                   createEl('p', {
-                    className: 'text-xs text-slate-500 tabular-nums',
+                    className: 'text-xs text-slate-600 tabular-nums',
                     text: `Patokan saat ini: ${formatRupiah(item.priceIdr)}/${item.unit}`,
                   }),
                 ],
@@ -595,7 +617,10 @@ async function initPage(): Promise<void> {
               closeBtn,
             ],
           }),
-          form,
+          createEl('div', {
+            className: 'modal-scroll-body px-5 py-4',
+            children: [form],
+          }),
         ],
       });
 
@@ -634,6 +659,102 @@ async function initPage(): Promise<void> {
 
       countLabel.textContent = `${rows.length} dari ${foodPrices.length} komoditas pangan ditampilkan`;
 
+      // Mobile Market Price Cards (< md)
+      replaceContent(
+        mobileCardsWrap,
+        rows.length === 0
+          ? [
+              createEl('div', {
+                className: 'warm-card rounded-2xl p-6 text-center text-xs text-slate-500',
+                text: 'Tidak ada bahan pangan yang cocok dengan pencarianmu.',
+              }),
+            ]
+          : rows.map((item) =>
+              createEl('article', {
+                className: 'warm-card rounded-2xl p-4',
+                children: [
+                  createEl('div', {
+                    className: 'flex items-start justify-between gap-2',
+                    children: [
+                      createEl('h3', {
+                        className: 'text-sm font-extrabold text-slate-900',
+                        text: item.commodity,
+                      }),
+                      createBadge(CATEGORY_LABELS[item.category], 'neutral'),
+                    ],
+                  }),
+                  createEl('div', {
+                    className:
+                      'mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] p-3',
+                    children: [
+                      createEl('div', {
+                        children: [
+                          createEl('p', {
+                            className:
+                              'text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                            text: 'Harga pasar',
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-sm font-bold text-slate-900 tabular-nums',
+                            text: `${formatRupiah(item.priceIdr)}/${item.unit}`,
+                          }),
+                          createEl('p', {
+                            className: 'mt-0.5 text-[11px] text-slate-500',
+                            text: `Takaran: ${item.portionAmount}`,
+                          }),
+                        ],
+                      }),
+                      createEl('div', {
+                        className: 'border-l border-[#E4DDD0] pl-2.5',
+                        children: [
+                          createEl('p', {
+                            className:
+                              'text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-800',
+                            text: 'Modal 1 Porsi Kost',
+                          }),
+                          createEl('p', {
+                            className:
+                              'mt-0.5 text-base font-extrabold text-emerald-800 tabular-nums',
+                            text: formatRupiah(item.portionPriceIdr),
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  createEl('div', {
+                    className: 'mt-3 flex flex-wrap items-center justify-between gap-2.5 pt-1',
+                    children: [
+                      createEl('div', {
+                        className: 'min-w-0 flex-1',
+                        children: [
+                          createEl('p', {
+                            className: 'truncate text-xs font-semibold text-slate-800',
+                            text: item.marketSource,
+                          }),
+                          createEl('p', {
+                            className: 'truncate text-[11px] text-slate-500',
+                            text: item.referenceNote,
+                          }),
+                        ],
+                      }),
+                      createEl('button', {
+                        className:
+                          'ui-tactile inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-[#FEF3C7] px-3.5 text-xs font-bold text-[#B45309] hover:bg-amber-200/70 cursor-pointer',
+                        attrs: {
+                          type: 'button',
+                          title: `Laporkan perubahan harga ${item.commodity}`,
+                        },
+                        children: [createLucideIcon(Megaphone, { size: 13 }), 'Lapor Harga'],
+                        on: { click: () => openPriceReportModal(item) },
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ),
+      );
+
+      // Desktop 6-column Editorial Price Ledger (>= md)
       replaceContent(
         tbody,
         rows.length === 0
@@ -650,10 +771,10 @@ async function initPage(): Promise<void> {
             ]
           : rows.map((item) =>
               createEl('tr', {
-                className: 'hover:bg-slate-50/80',
+                className: 'transition-colors hover:bg-[#FAF8F5]',
                 children: [
                   createEl('td', {
-                    className: 'px-4 py-3',
+                    className: 'px-4 py-3.5',
                     children: [
                       createEl('p', {
                         className: 'text-xs font-bold text-slate-900',
@@ -666,20 +787,21 @@ async function initPage(): Promise<void> {
                     ],
                   }),
                   createEl('td', {
-                    className: 'px-4 py-3 text-right text-xs font-bold text-slate-900 tabular-nums',
+                    className:
+                      'px-4 py-3.5 text-right text-xs font-bold text-slate-900 tabular-nums',
                     text: `${formatRupiah(item.priceIdr)}/${item.unit}`,
                   }),
                   createEl('td', {
-                    className: 'px-4 py-3 text-xs text-slate-700',
+                    className: 'px-4 py-3.5 text-xs text-slate-700',
                     text: item.portionAmount,
                   }),
                   createEl('td', {
                     className:
-                      'px-4 py-3 text-right text-xs font-extrabold text-emerald-700 tabular-nums',
+                      'px-4 py-3.5 text-right text-xs font-extrabold text-emerald-800 tabular-nums',
                     text: formatRupiah(item.portionPriceIdr),
                   }),
                   createEl('td', {
-                    className: 'px-4 py-3 text-[11px] text-slate-600',
+                    className: 'px-4 py-3.5 text-[11px] text-slate-600',
                     children: [
                       createEl('p', {
                         className: 'font-semibold text-slate-800',
@@ -689,11 +811,11 @@ async function initPage(): Promise<void> {
                     ],
                   }),
                   createEl('td', {
-                    className: 'px-4 py-3 text-right',
+                    className: 'px-4 py-3.5 text-right',
                     children: [
                       createEl('button', {
                         className:
-                          'ui-tactile inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer',
+                          'ui-tactile inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-[#FEF3C7] px-3 text-[11px] font-bold text-[#B45309] hover:bg-amber-200/70 cursor-pointer',
                         attrs: {
                           type: 'button',
                           title: `Laporkan perubahan harga ${item.commodity}`,
@@ -732,8 +854,8 @@ async function initPage(): Promise<void> {
             className:
               'ui-tactile min-h-10 rounded-full px-3.5 text-xs cursor-pointer ' +
               (active
-                ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:border-slate-900 hover:bg-[#FAF8F5]'),
             attrs: { type: 'button', 'aria-pressed': String(active) },
             text: CATEGORY_LABELS[cat],
             on: {
@@ -753,7 +875,7 @@ async function initPage(): Promise<void> {
 
     return [
       createEl('section', {
-        className: 'rounded-2xl border border-slate-200 bg-white p-4',
+        className: 'rounded-2xl border border-[#E4DDD0] bg-[#F2EDE4] p-4',
         children: [
           createEl('div', {
             className: 'flex flex-wrap items-end justify-between gap-4',
@@ -767,25 +889,26 @@ async function initPage(): Promise<void> {
             children: [
               countLabel,
               createEl('p', {
-                className: 'text-[11px] text-slate-500',
+                className: 'text-[11px] text-slate-600',
                 text: 'Sumber: pantauan pasar Kec. Terisi, Kertasemaya, Krangkeng & estimasi lokal Indramayu 2025–2026.',
               }),
             ],
           }),
         ],
       }),
+      mobileCardsWrap,
       createEl('section', {
-        className: 'overflow-hidden rounded-2xl border border-slate-200 bg-white',
+        className: 'warm-card hidden overflow-hidden rounded-2xl md:block',
         children: [
           createEl('div', {
             className: 'overflow-x-auto',
             children: [
               createEl('table', {
-                className: 'w-full min-w-[780px] text-left',
+                className: 'w-full text-left',
                 children: [
                   createEl('thead', {
                     className:
-                      'border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
+                      'border-b border-[#E4DDD0] bg-[#FAF8F5] text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500',
                     children: [
                       createEl('tr', {
                         children: [
@@ -846,7 +969,7 @@ async function initPage(): Promise<void> {
     const notesTextarea = createEl('textarea', {
       id: 'contrib-notes',
       className:
-        'mt-1.5 w-full rounded-xl border-[1.5px] border-slate-300 bg-white p-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none',
+        'mt-1.5 w-full rounded-xl border-[1.5px] border-[#D6CFC2] bg-white p-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none',
       attrs: {
         rows: 3,
         maxlength: 140,
@@ -868,8 +991,8 @@ async function initPage(): Promise<void> {
             className:
               'ui-tactile min-h-11 rounded-full px-3.5 text-xs cursor-pointer ' +
               (type === t
-                ? 'border-[1.5px] border-emerald-600 bg-emerald-50 font-bold text-emerald-700'
-                : 'border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50'),
+                ? 'border-[1.5px] border-emerald-700 bg-[#ECFDF5] font-bold text-emerald-800'
+                : 'border border-[#D6CFC2] bg-white font-medium text-slate-700 hover:bg-[#FAF8F5]'),
             attrs: { type: 'button' },
             text: COPY.placeTypeLabels[t],
             on: {
@@ -892,7 +1015,7 @@ async function initPage(): Promise<void> {
     });
 
     const form = createEl('form', {
-      className: 'mx-auto max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6',
+      className: 'warm-card mx-auto max-w-xl space-y-4 rounded-2xl p-5 sm:p-6',
       attrs: { novalidate: '' },
       on: {
         submit: async (e) => {
@@ -1029,13 +1152,13 @@ async function initPage(): Promise<void> {
         }),
         createEl('div', {
           className:
-            'mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-amber-50 p-3.5 text-left',
+            'mt-4 flex items-center gap-3 rounded-2xl border border-[#E4DDD0] bg-[#FEF3C7]/75 p-3.5 text-left',
           children: [
             createBuTiniAvatar(46),
             createEl('div', {
               children: [
                 createEl('p', {
-                  className: 'text-xs font-bold text-amber-900',
+                  className: 'text-xs font-bold text-[#B45309]',
                   text: COPY.characters.buTini.name,
                 }),
                 createEl('p', {
@@ -1048,14 +1171,14 @@ async function initPage(): Promise<void> {
         }),
         createEl('div', {
           className:
-            'mt-4 space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left text-xs',
+            'mt-4 space-y-2 rounded-2xl border border-[#E4DDD0] bg-[#FAF8F5] p-3.5 text-left text-xs',
           children: [
             createEl('div', {
               className: 'flex items-center gap-2 font-bold text-emerald-700',
               children: [createLucideIcon(Check, { size: 15 }), '1. Terkirim ke antrean moderasi'],
             }),
             createEl('div', {
-              className: 'flex items-center gap-2 font-semibold text-amber-700',
+              className: 'flex items-center gap-2 font-semibold text-[#B45309]',
               children: [
                 createLucideIcon(MapPin, { size: 15 }),
                 '2. Menunggu tinjauan Admin Verifikator',
@@ -1084,7 +1207,7 @@ async function initPage(): Promise<void> {
             }),
             createEl('a', {
               className:
-                'sketch-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800',
+                'sketch-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 text-sm font-bold text-white hover:bg-emerald-800',
               attrs: { href: './admin.html' },
               children: ['Tinjau di Panel Admin', createLucideIcon(ArrowRight, { size: 15 })],
             }),

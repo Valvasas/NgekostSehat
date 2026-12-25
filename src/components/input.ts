@@ -75,8 +75,8 @@ export function createInputField(options: InputFieldOptions): InputFieldHandle {
 
   const boxEl = createEl('div', {
     className:
-      'mt-1.5 flex items-center rounded-xl border-[1.5px] bg-white transition-colors focus-within:border-emerald-600 ' +
-      (options.errorText ? 'border-red-600' : 'border-slate-300'),
+      'mt-1.5 flex items-center rounded-xl border-[1.5px] bg-white transition-colors focus-within:border-emerald-700 ' +
+      (options.errorText ? 'border-red-600' : 'border-[#D6CFC2]'),
     children: [prefixEl, inputEl, unitEl],
   });
 
@@ -115,7 +115,7 @@ export function createInputField(options: InputFieldOptions): InputFieldHandle {
     if (message) {
       errorEl.textContent = message;
       errorEl.className = 'mt-1 text-xs font-semibold text-red-600';
-      boxEl.classList.remove('border-slate-300');
+      boxEl.classList.remove('border-[#D6CFC2]');
       boxEl.classList.add('border-red-600');
       inputEl.setAttribute('aria-invalid', 'true');
       inputEl.setAttribute(
@@ -126,7 +126,7 @@ export function createInputField(options: InputFieldOptions): InputFieldHandle {
       errorEl.textContent = '';
       errorEl.className = 'hidden';
       boxEl.classList.remove('border-red-600');
-      boxEl.classList.add('border-slate-300');
+      boxEl.classList.add('border-[#D6CFC2]');
       inputEl.setAttribute('aria-invalid', 'false');
       if (options.helperText) {
         inputEl.setAttribute('aria-describedby', helperId);

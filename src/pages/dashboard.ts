@@ -255,25 +255,29 @@ async function initPage(): Promise<void> {
     avgKcal: number;
     instantCount: number;
   }): void {
+    const closeRapor = (): void => {
+      replaceContent(modalMount, []);
+      document.body.style.overflow = '';
+    };
+
     const closeBtn = createEl('button', {
       className:
-        'ui-tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-800 text-white hover:bg-slate-700 cursor-pointer',
+        'ui-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-white hover:bg-slate-700 cursor-pointer',
       attrs: { type: 'button', 'aria-label': COPY.actions.close },
       children: [createLucideIcon(X, { size: 18 })],
       on: {
-        click: () => {
-          replaceContent(modalMount, []);
-        },
+        click: closeRapor,
       },
     });
 
     const card = createEl('div', {
       className:
-        'anim-sheet-up relative w-full max-w-md rounded-3xl border-[1.5px] border-emerald-500 bg-slate-900 p-6 text-white shadow-2xl',
+        'anim-sheet-up modal-frame-outer max-h-[90vh] w-full max-w-md rounded-t-3xl !border-emerald-500 !bg-[#0F172A] text-white sm:rounded-3xl',
       attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rapor-modal-title' },
       children: [
         createEl('div', {
-          className: 'flex items-center justify-between gap-2',
+          className:
+            'flex items-center justify-between gap-3 border-b border-slate-800 bg-[#0F172A] px-5 py-4',
           children: [
             createEl('p', {
               className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-400',
@@ -282,86 +286,93 @@ async function initPage(): Promise<void> {
             closeBtn,
           ],
         }),
-        createEl('h2', {
-          id: 'rapor-modal-title',
-          className: 'mt-2 font-hand text-3xl text-white',
-          text: `${profile?.displayName ?? 'Raka'}, bulan ini kamu...`,
-        }),
         createEl('div', {
-          className: 'mt-2 flex items-baseline gap-2.5',
+          className: 'modal-scroll-body px-5 py-5',
           children: [
-            createEl('span', {
-              className: 'text-5xl font-extrabold text-amber-400 tabular-nums',
-              text: String(stats.platesCount),
+            createEl('h2', {
+              id: 'rapor-modal-title',
+              className: 'font-hand text-3xl text-white',
+              text: `${profile?.displayName ?? 'Raka'}, bulan ini kamu...`,
             }),
-            createEl('span', {
-              className: 'text-sm font-semibold text-slate-300',
-              text: 'dari 90 piring tercatat',
-            }),
-          ],
-        }),
-        createEl('div', {
-          className: 'mt-4 grid grid-cols-2 gap-3',
-          children: [
-            { label: 'Sisa budget bulan ini', val: formatRupiah(stats.monthlySavedIdr) },
-            { label: 'Rata-rata kalori/hari', val: formatKalori(stats.avgKcal) },
-            { label: 'Mi instan 7 hari', val: `${stats.instantCount}/2 batas sehat` },
-            { label: 'Konsistensi', val: stats.platesCount >= 15 ? 'On track' : 'Baru mulai' },
-          ].map((box) =>
             createEl('div', {
-              className: 'rounded-2xl border border-slate-700 bg-slate-800/80 p-3',
+              className: 'mt-2 flex items-baseline gap-2.5',
               children: [
-                createEl('p', { className: 'text-[11px] text-slate-400', text: box.label }),
-                createEl('p', {
-                  className: 'mt-1 text-base font-extrabold text-white tabular-nums',
-                  text: box.val,
+                createEl('span', {
+                  className: 'text-5xl font-extrabold text-amber-400 tabular-nums',
+                  text: String(stats.platesCount),
+                }),
+                createEl('span', {
+                  className: 'text-sm font-semibold text-slate-300',
+                  text: 'dari 90 piring tercatat',
                 }),
               ],
             }),
-          ),
-        }),
-        createEl('div', {
-          className: 'mt-4 flex items-center justify-between gap-2 rounded-2xl bg-slate-800 p-3',
-          children: [
-            createLulusTanggalTuaStamp(68),
-            createSiNasiIllustration(62),
-            createEl('p', {
-              className: 'max-w-[170px] text-xs text-slate-200',
-              text: 'Bulan depan kita jaga ritme gizi & dompet tetap seimbang lagi ya!',
+            createEl('div', {
+              className: 'mt-4 grid grid-cols-2 gap-3',
+              children: [
+                { label: 'Sisa budget bulan ini', val: formatRupiah(stats.monthlySavedIdr) },
+                { label: 'Rata-rata kalori/hari', val: formatKalori(stats.avgKcal) },
+                { label: 'Mi instan 7 hari', val: `${stats.instantCount}/2 batas sehat` },
+                { label: 'Konsistensi', val: stats.platesCount >= 15 ? 'On track' : 'Baru mulai' },
+              ].map((box) =>
+                createEl('div', {
+                  className: 'rounded-2xl border border-slate-700/80 bg-slate-800/85 p-3',
+                  children: [
+                    createEl('p', { className: 'text-[11px] text-slate-400', text: box.label }),
+                    createEl('p', {
+                      className: 'mt-1 text-base font-extrabold text-white tabular-nums',
+                      text: box.val,
+                    }),
+                  ],
+                }),
+              ),
+            }),
+            createEl('div', {
+              className:
+                'mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-700/70 bg-slate-800/90 p-3.5',
+              children: [
+                createLulusTanggalTuaStamp(64),
+                createSiNasiIllustration(58),
+                createEl('p', {
+                  className: 'max-w-[170px] text-xs leading-relaxed text-slate-200',
+                  text: 'Bulan depan kita jaga ritme gizi & dompet tetap seimbang lagi ya!',
+                }),
+              ],
+            }),
+            createButton({
+              label: 'Simpan sebagai gambar (PNG)',
+              variant: 'accent',
+              icon: Download,
+              fullWidth: true,
+              className: 'mt-5',
+              onClick: () => {
+                downloadRaporPng({
+                  displayName: profile?.displayName ?? 'Raka',
+                  ...stats,
+                });
+                showToast({ message: 'Rapor 90 Piring diunduh sebagai gambar PNG!' });
+              },
             }),
           ],
-        }),
-        createButton({
-          label: 'Simpan sebagai gambar (PNG)',
-          variant: 'accent',
-          icon: Download,
-          fullWidth: true,
-          className: 'mt-4',
-          onClick: () => {
-            downloadRaporPng({
-              displayName: profile?.displayName ?? 'Raka',
-              ...stats,
-            });
-            showToast({ message: 'Rapor 90 Piring diunduh sebagai gambar PNG!' });
-          },
         }),
       ],
     });
 
     const backdrop = createEl('div', {
       className:
-        'anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4',
+        'anim-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/70 sm:items-center sm:p-4',
       on: {
         click: (e) => {
-          if (e.target === backdrop) replaceContent(modalMount, []);
+          if (e.target === backdrop) closeRapor();
         },
         keydown: (e) => {
-          if ((e as KeyboardEvent).key === 'Escape') replaceContent(modalMount, []);
+          if ((e as KeyboardEvent).key === 'Escape') closeRapor();
         },
       },
       children: [card],
     });
 
+    document.body.style.overflow = 'hidden';
     replaceContent(modalMount, [backdrop]);
     closeBtn.focus();
   }
@@ -397,114 +408,205 @@ async function initPage(): Promise<void> {
       return Boolean(menuMap.get(l.menuId)?.isInstantNoodle);
     }).length;
 
+    const todayUsagePct =
+      dailyBudgetIdr > 0 ? Math.min(100, Math.round((todaySpent / dailyBudgetIdr) * 100)) : 0;
+    const isTodayOver = todayRemaining < 0;
+    const isTodayTight = !isTodayOver && todayUsagePct >= 80;
+
     const kpiTodayEl = createEl('p', {
-      className:
-        todayRemaining >= 0
-          ? 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums'
-          : 'mt-1 text-3xl font-extrabold text-red-600 tabular-nums',
+      className: isTodayOver
+        ? 'mt-2 text-3xl font-extrabold tracking-tight text-red-400 tabular-nums sm:text-4xl'
+        : 'mt-2 text-3xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl',
       text: formatRupiah(todayRemaining),
     });
 
     const kpiMonthlyEl = createEl('p', {
-      className: 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums',
+      className:
+        'mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-3xl',
       text: formatRupiah(monthlySaved),
     });
 
     const kpiPlatesEl = createEl('p', {
-      className: 'mt-1 text-3xl font-extrabold text-slate-900 tabular-nums',
+      className:
+        'mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-3xl',
       text: `${logs.length}/90`,
     });
 
+    const monthlyTotalBudget = profile?.monthlyBudgetIdr ?? 0;
+    const monthlyUsagePct =
+      monthlyTotalBudget > 0
+        ? Math.min(100, Math.round((monthlySpent / monthlyTotalBudget) * 100))
+        : 0;
+
     const kpiGrid = createEl('section', {
-      className: 'grid gap-4 md:grid-cols-3',
+      className: 'grid gap-4 lg:grid-cols-12',
       children: [
         createEl('div', {
-          className: 'sketch-card-emerald rounded-2xl bg-white p-5',
+          className:
+            'receipt-ticket flex flex-col justify-between rounded-3xl bg-[#0F172A] p-5 text-white lg:col-span-5',
           children: [
             createEl('div', {
-              className: 'flex items-center justify-between',
               children: [
-                createEl('p', {
-                  className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500',
-                  text: 'SISA BUDGET HARI INI',
+                createEl('div', {
+                  className: 'flex items-center justify-between gap-2',
+                  children: [
+                    createEl('p', {
+                      className:
+                        'text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-300',
+                      text: 'SISA BUDGET HARI INI',
+                    }),
+                    createEl('span', {
+                      className:
+                        'inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/15 text-amber-400',
+                      children: [createLucideIcon(Wallet, { size: 17 })],
+                    }),
+                  ],
                 }),
-                createLucideIcon(Wallet, { size: 17, className: 'text-emerald-700' }),
+                kpiTodayEl,
+                createEl('div', {
+                  className: 'mt-3 space-y-1.5',
+                  children: [
+                    createEl('div', {
+                      className: 'h-2 w-full overflow-hidden rounded-full bg-slate-800',
+                      children: [
+                        createEl('div', {
+                          className:
+                            'h-full rounded-full transition-all duration-300 ' +
+                            (isTodayOver
+                              ? 'bg-red-500'
+                              : isTodayTight
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-400'),
+                          attrs: { style: `width: ${todayUsagePct}%` },
+                        }),
+                      ],
+                    }),
+                    createEl('div', {
+                      className:
+                        'flex items-center justify-between text-[11px] font-medium text-slate-300 tabular-nums',
+                      children: [
+                        createEl('span', { text: `${todayUsagePct}% jatah terpakai` }),
+                        createEl('span', {
+                          className: isTodayOver
+                            ? 'font-bold text-red-300'
+                            : isTodayTight
+                              ? 'font-bold text-amber-300'
+                              : 'font-bold text-emerald-300',
+                          text: formatKalori(todayKcal),
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
               ],
             }),
-            kpiTodayEl,
             createEl('p', {
-              className: 'mt-1.5 text-xs text-slate-600 tabular-nums',
-              text: `Terpakai ${formatRupiah(todaySpent)} dari ${formatRupiah(dailyBudgetIdr)} · ${formatKalori(todayKcal)}`,
+              className: 'dashed-receipt-rule-dark mt-3.5 pt-3 text-xs text-slate-300 tabular-nums',
+              text: `Terpakai ${formatRupiah(todaySpent)} dari ${formatRupiah(dailyBudgetIdr)}`,
             }),
           ],
         }),
         createEl('div', {
-          className: 'rounded-2xl border border-slate-200 bg-white p-5',
+          className: 'grid gap-4 sm:grid-cols-2 lg:col-span-7',
           children: [
             createEl('div', {
-              className: 'flex items-center justify-between gap-2',
+              className: 'warm-card flex flex-col justify-between rounded-2xl p-5',
               children: [
-                createEl('p', {
-                  className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500',
-                  text: 'SISA BUDGET 30 HARI',
+                createEl('div', {
+                  children: [
+                    createEl('div', {
+                      className: 'flex items-center justify-between gap-2',
+                      children: [
+                        createEl('p', {
+                          className:
+                            'text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500',
+                          text: 'SISA BUDGET 30 HARI',
+                        }),
+                        createBadge(
+                          monthlySpent <= monthlyTotalBudget ? 'Dompet aman' : 'Agak ngebut',
+                          monthlySpent <= monthlyTotalBudget ? 'emerald' : 'red',
+                        ),
+                      ],
+                    }),
+                    kpiMonthlyEl,
+                  ],
                 }),
-                createBadge(
-                  monthlySpent <= (profile?.monthlyBudgetIdr ?? 0) ? 'Dompet aman' : 'Agak ngebut',
-                  monthlySpent <= (profile?.monthlyBudgetIdr ?? 0) ? 'emerald' : 'red',
-                ),
+                createEl('div', {
+                  className: 'mt-3 space-y-1.5',
+                  children: [
+                    createEl('div', {
+                      className: 'h-1.5 w-full overflow-hidden rounded-full bg-[#F2EDE4]',
+                      children: [
+                        createEl('div', {
+                          className:
+                            monthlySpent <= monthlyTotalBudget
+                              ? 'h-full rounded-full bg-emerald-600'
+                              : 'h-full rounded-full bg-red-600',
+                          attrs: { style: `width: ${monthlyUsagePct}%` },
+                        }),
+                      ],
+                    }),
+                    createEl('p', {
+                      className: 'text-xs text-slate-600 tabular-nums',
+                      text: `Terpakai ${formatRupiah(monthlySpent)} dari ${formatRupiah(monthlyTotalBudget)}`,
+                    }),
+                  ],
+                }),
               ],
             }),
-            kpiMonthlyEl,
-            createEl('p', {
-              className: 'mt-1.5 text-xs text-slate-600 tabular-nums',
-              text: `Terpakai ${formatRupiah(monthlySpent)} dari ${formatRupiah(profile?.monthlyBudgetIdr ?? 0)}`,
-            }),
-          ],
-        }),
-        createEl('div', {
-          className: 'sketch-card-amber rounded-2xl bg-amber-50 p-5',
-          children: [
             createEl('div', {
-              className: 'flex items-center justify-between',
+              className:
+                'sketch-card-amber flex flex-col justify-between rounded-2xl bg-[#FEF3C7]/75 p-5',
               children: [
-                createEl('p', {
-                  className: 'text-[11px] font-bold uppercase tracking-[0.08em] text-amber-900',
-                  text: 'JURNAL 90 PIRING',
+                createEl('div', {
+                  children: [
+                    createEl('div', {
+                      className: 'flex items-center justify-between gap-2',
+                      children: [
+                        createEl('p', {
+                          className:
+                            'text-[11px] font-bold uppercase tracking-[0.08em] text-[#B45309]',
+                          text: 'JURNAL 90 PIRING',
+                        }),
+                        createLucideIcon(Award, { size: 17, className: 'text-[#B45309]' }),
+                      ],
+                    }),
+                    createEl('div', {
+                      className: 'flex items-baseline gap-1.5',
+                      children: [
+                        kpiPlatesEl,
+                        createEl('span', {
+                          className: 'text-sm font-semibold text-slate-700',
+                          text: 'piring',
+                        }),
+                      ],
+                    }),
+                  ],
                 }),
-                createLucideIcon(Award, { size: 17, className: 'text-amber-700' }),
-              ],
-            }),
-            createEl('div', {
-              className: 'flex items-baseline gap-1.5',
-              children: [
-                kpiPlatesEl,
-                createEl('span', {
-                  className: 'text-sm font-semibold text-slate-600',
-                  text: 'piring',
-                }),
-              ],
-            }),
-            createEl('div', {
-              className: 'mt-1.5 flex items-center justify-between gap-2',
-              children: [
-                createEl('span', {
-                  className: 'text-xs font-medium text-slate-700 tabular-nums',
-                  text: `Mi instan 7h: ${instantCount7Days}/2`,
-                }),
-                createEl('button', {
-                  className:
-                    'ui-tactile inline-flex min-h-8 items-center gap-1 text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer',
-                  attrs: { type: 'button' },
-                  children: ['Buka Rapor', createLucideIcon(ArrowRight, { size: 13 })],
-                  on: {
-                    click: () =>
-                      openRaporModal({
-                        platesCount: logs.length,
-                        monthlySavedIdr: monthlySaved,
-                        avgKcal,
-                        instantCount: instantCount7Days,
-                      }),
-                  },
+                createEl('div', {
+                  className: 'mt-3 flex flex-wrap items-center justify-between gap-2',
+                  children: [
+                    createEl('span', {
+                      className:
+                        'rounded-lg border border-amber-300/80 bg-white/80 px-2 py-1 text-xs font-semibold text-slate-700 tabular-nums',
+                      text: `Mi instan 7h: ${instantCount7Days}/2`,
+                    }),
+                    createEl('button', {
+                      className:
+                        'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-emerald-800 hover:bg-amber-200/50 hover:underline cursor-pointer',
+                      attrs: { type: 'button' },
+                      children: ['Buka Rapor', createLucideIcon(ArrowRight, { size: 13 })],
+                      on: {
+                        click: () =>
+                          openRaporModal({
+                            platesCount: logs.length,
+                            monthlySavedIdr: monthlySaved,
+                            avgKcal,
+                            instantCount: instantCount7Days,
+                          }),
+                      },
+                    }),
+                  ],
                 }),
               ],
             }),
@@ -522,18 +624,18 @@ async function initPage(): Promise<void> {
 
     const chartCanvas = createEl('canvas', {
       attrs: {
-        height: '230',
         'aria-label': 'Grafik asupan kalori dan pengeluaran makan 7 hari terakhir',
       },
     });
 
     const chartCard = createEl('section', {
-      className: 'rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7',
+      className: 'warm-card min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5 lg:col-span-7',
       children: [
         createEl('div', {
           className: 'flex flex-wrap items-center justify-between gap-3',
           children: [
             createEl('div', {
+              className: 'min-w-0',
               children: [
                 createEl('h2', {
                   className: 'text-base font-extrabold text-slate-900',
@@ -550,11 +652,11 @@ async function initPage(): Promise<void> {
               ],
             }),
             createEl('div', {
-              className: 'flex rounded-xl border border-slate-200 bg-slate-100 p-1',
+              className: 'flex shrink-0 rounded-xl border border-[#E4DDD0] bg-[#F2EDE4] p-1',
               children: [
                 createEl('button', {
                   className:
-                    'ui-tactile min-h-9 rounded-lg px-3.5 text-xs cursor-pointer ' +
+                    'ui-tactile min-h-10 rounded-lg px-3.5 text-xs cursor-pointer ' +
                     (chartMetric === 'kcal'
                       ? 'bg-white font-bold text-emerald-800 shadow-sm'
                       : 'font-semibold text-slate-600 hover:text-slate-900'),
@@ -569,7 +671,7 @@ async function initPage(): Promise<void> {
                 }),
                 createEl('button', {
                   className:
-                    'ui-tactile min-h-9 rounded-lg px-3.5 text-xs cursor-pointer ' +
+                    'ui-tactile min-h-10 rounded-lg px-3.5 text-xs cursor-pointer ' +
                     (chartMetric === 'price'
                       ? 'bg-white font-bold text-emerald-800 shadow-sm'
                       : 'font-semibold text-slate-600 hover:text-slate-900'),
@@ -586,12 +688,20 @@ async function initPage(): Promise<void> {
             }),
           ],
         }),
-        createEl('div', { className: 'mt-4', children: [chartCanvas] }),
+        createEl('div', {
+          className: 'relative mt-4 h-60 w-full min-w-0 overflow-hidden sm:h-72',
+          children: [chartCanvas],
+        }),
       ],
     });
 
     function openManualLogModal(): void {
       let mealType: MealType = 'camilan';
+      const closeManualModal = (): void => {
+        replaceContent(modalMount, []);
+        document.body.style.overflow = '';
+      };
+
       const priceField = createInputField({
         id: 'manual-price',
         name: 'priceIdr',
@@ -619,7 +729,7 @@ async function initPage(): Promise<void> {
       const slotSelect = createEl('select', {
         id: 'manual-slot',
         className:
-          'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
+          'mt-1.5 min-h-11 w-full rounded-xl border-[1.5px] border-[#D6CFC2] bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none',
         children: (['sarapan', 'siang', 'malam', 'camilan'] as MealType[]).map((s) =>
           createEl('option', {
             attrs: { value: s, selected: s === mealType ? true : undefined },
@@ -635,10 +745,10 @@ async function initPage(): Promise<void> {
 
       const closeBtn = createEl('button', {
         className:
-          'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer',
+          'ui-tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#E4DDD0] bg-white text-slate-600 hover:bg-[#F2EDE4] cursor-pointer',
         attrs: { type: 'button', 'aria-label': COPY.actions.close },
-        children: [createLucideIcon(X, { size: 16 })],
-        on: { click: () => replaceContent(modalMount, []) },
+        children: [createLucideIcon(X, { size: 17 })],
+        on: { click: closeManualModal },
       });
 
       const saveBtn = createButton({
@@ -649,7 +759,7 @@ async function initPage(): Promise<void> {
       });
 
       const form = createEl('form', {
-        className: 'mt-4 space-y-3.5',
+        className: 'space-y-3.5',
         attrs: { novalidate: '' },
         on: {
           submit: async (e) => {
@@ -686,7 +796,7 @@ async function initPage(): Promise<void> {
               ...logs.filter((l) => !(l.logDate === todayStr && l.mealType === mealType)),
               created,
             ];
-            replaceContent(modalMount, []);
+            closeManualModal();
             renderDashboard();
             showToast({
               message: `Catatan manual ${COPY.mealSlotLabels[mealType]} tersimpan · ${formatRupiah(priceIdr)}`,
@@ -712,11 +822,12 @@ async function initPage(): Promise<void> {
 
       const card = createEl('div', {
         className:
-          'anim-sheet-up relative w-full max-w-md rounded-3xl border-[1.5px] border-slate-900 bg-white p-6 shadow-2xl',
+          'anim-sheet-up modal-frame-outer max-h-[90vh] w-full max-w-md rounded-t-3xl sm:rounded-3xl',
         attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'manual-log-title' },
         children: [
           createEl('div', {
-            className: 'flex items-start justify-between gap-2',
+            className:
+              'flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF8F5] px-5 py-4',
             children: [
               createEl('div', {
                 children: [
@@ -726,7 +837,7 @@ async function initPage(): Promise<void> {
                     text: 'Catat Makan Manual',
                   }),
                   createEl('p', {
-                    className: 'text-xs text-slate-500',
+                    className: 'mt-0.5 text-xs text-slate-600',
                     text: 'Makan atau jajan di luar paket? Catat di sini biar grafik 7 hari tetap akurat.',
                   }),
                 ],
@@ -734,24 +845,28 @@ async function initPage(): Promise<void> {
               closeBtn,
             ],
           }),
-          form,
+          createEl('div', {
+            className: 'modal-scroll-body px-5 py-4',
+            children: [form],
+          }),
         ],
       });
 
       const backdrop = createEl('div', {
         className:
-          'anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4',
+          'anim-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/55 sm:items-center sm:p-4',
         on: {
           click: (e) => {
-            if (e.target === backdrop) replaceContent(modalMount, []);
+            if (e.target === backdrop) closeManualModal();
           },
           keydown: (e) => {
-            if ((e as KeyboardEvent).key === 'Escape') replaceContent(modalMount, []);
+            if ((e as KeyboardEvent).key === 'Escape') closeManualModal();
           },
         },
         children: [card],
       });
 
+      document.body.style.overflow = 'hidden';
       replaceContent(modalMount, [backdrop]);
       closeBtn.focus();
     }
@@ -759,7 +874,7 @@ async function initPage(): Promise<void> {
     // Checklist 3 slot hari ini (tercatat maupun belum tercatat) + tombol Catat Manual
     const slotsOrder: PlanSlotType[] = ['sarapan', 'siang', 'malam'];
     const checklistCard = createEl('section', {
-      className: 'rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5',
+      className: 'warm-card rounded-2xl p-5 lg:col-span-5',
       children: [
         createEl('div', {
           className: 'flex flex-wrap items-center justify-between gap-2',
@@ -773,14 +888,14 @@ async function initPage(): Promise<void> {
               children: [
                 createEl('button', {
                   className:
-                    'ui-tactile inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer',
+                    'ui-tactile inline-flex min-h-10 items-center gap-1 rounded-xl border border-emerald-600 bg-[#ECFDF5] px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer',
                   attrs: { type: 'button' },
                   children: [createLucideIcon(Plus, { size: 13 }), 'Catat Manual'],
                   on: { click: openManualLogModal },
                 }),
                 createEl('a', {
                   className:
-                    'inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700 hover:underline',
+                    'inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:text-emerald-700 hover:underline',
                   attrs: { href: './beranda.html' },
                   children: ['Beranda', createLucideIcon(ArrowRight, { size: 13 })],
                 }),
@@ -795,7 +910,7 @@ async function initPage(): Promise<void> {
             if (!log) {
               return createEl('li', {
                 className:
-                  'flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3',
+                  'flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#D6CFC2] bg-[#FAF8F5] px-3.5 py-3',
                 children: [
                   createEl('div', {
                     className: 'flex items-center gap-2.5',
@@ -804,7 +919,7 @@ async function initPage(): Promise<void> {
                       createEl('div', {
                         children: [
                           createEl('p', {
-                            className: 'text-xs font-bold text-slate-700',
+                            className: 'text-xs font-bold text-slate-800',
                             text: COPY.mealSlotLabels[slotKey],
                           }),
                           createEl('p', {
@@ -817,7 +932,7 @@ async function initPage(): Promise<void> {
                   }),
                   createEl('a', {
                     className:
-                      'ui-tactile inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100',
+                      'ui-tactile inline-flex min-h-10 items-center rounded-xl border border-[#D6CFC2] bg-white px-3 text-xs font-bold text-slate-800 hover:border-slate-900 hover:bg-[#F2EDE4]',
                     attrs: { href: './beranda.html#paket' },
                     text: 'Tandai',
                   }),
@@ -829,7 +944,7 @@ async function initPage(): Promise<void> {
               (log.menuId ? menuMap.get(log.menuId)?.name : null) ?? COPY.mealSlotLabels[slotKey];
             return createEl('li', {
               className:
-                'flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3',
+                'flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3.5 py-3',
               children: [
                 createEl('div', {
                   className: 'flex min-w-0 items-start gap-2.5',
@@ -865,7 +980,7 @@ async function initPage(): Promise<void> {
                 }),
                 createEl('button', {
                   className:
-                    'ui-tactile inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 cursor-pointer',
+                    'ui-tactile inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 cursor-pointer',
                   attrs: { type: 'button', 'aria-label': `Hapus catatan ${menuName}` },
                   children: [createLucideIcon(Trash2, { size: 15 })],
                   on: {
@@ -893,7 +1008,7 @@ async function initPage(): Promise<void> {
     });
 
     const mainGrid = createEl('div', {
-      className: 'grid items-start gap-5 lg:grid-cols-12',
+      className: 'grid grid-cols-1 items-start gap-5 lg:grid-cols-12',
       children: [chartCard, checklistCard],
     });
 
@@ -932,6 +1047,7 @@ async function initPage(): Promise<void> {
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
         animation: { duration: 240 },
         plugins: {
           legend: { display: false },
@@ -948,7 +1064,7 @@ async function initPage(): Promise<void> {
           y: {
             beginAtZero: true,
             suggestedMax: maxVal,
-            grid: { color: '#F1F5F9' },
+            grid: { color: '#E4DDD0' },
             ticks: { color: '#64748B', font: { size: 11 } },
           },
           x: {
@@ -967,30 +1083,39 @@ async function initPage(): Promise<void> {
       activeTab: 'budget',
       title: 'Dashboard Budget & Gizi',
       subtitle: 'Pantau sisa uang makan & tren kalori 7 hari biar saldo nggak kaget di akhir bulan',
-      headerAction: createButton({
-        label: 'Buka Rapor 90 Piring',
-        variant: 'accent',
-        icon: Award,
-        onClick: () => {
-          const monthlySpent = logs.reduce((acc, l) => acc + l.priceIdr, 0);
-          const monthlySaved = Math.max(0, (profile.monthlyBudgetIdr ?? 0) - monthlySpent);
-          const last7Dates = new Set(Array.from({ length: 7 }, (_, i) => shiftDate(i - 6)));
-          const last7Logs = logs.filter((l) => last7Dates.has(l.logDate));
-          const activeDays = new Set(last7Logs.map((l) => l.logDate)).size;
-          const avgKcal =
-            activeDays > 0 ? Math.round(last7Logs.reduce((s, l) => s + l.kcal, 0) / activeDays) : 0;
-          const instantCount = logs.filter(
-            (l) =>
-              l.logDate >= sevenDaysAgoStr &&
-              Boolean(l.menuId && menuMap.get(l.menuId)?.isInstantNoodle),
-          ).length;
+      headerAction: createEl('button', {
+        className:
+          'sketch-press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 text-xs font-extrabold text-slate-900 hover:bg-amber-400 sm:min-h-11 sm:px-4 sm:text-sm cursor-pointer',
+        attrs: { type: 'button', 'aria-label': 'Buka Rapor 90 Piring' },
+        children: [
+          createLucideIcon(Award, { size: 15 }),
+          createEl('span', { className: 'sm:hidden', text: 'Rapor' }),
+          createEl('span', { className: 'hidden sm:inline', text: 'Buka Rapor 90 Piring' }),
+        ],
+        on: {
+          click: () => {
+            const monthlySpent = logs.reduce((acc, l) => acc + l.priceIdr, 0);
+            const monthlySaved = Math.max(0, (profile.monthlyBudgetIdr ?? 0) - monthlySpent);
+            const last7Dates = new Set(Array.from({ length: 7 }, (_, i) => shiftDate(i - 6)));
+            const last7Logs = logs.filter((l) => last7Dates.has(l.logDate));
+            const activeDays = new Set(last7Logs.map((l) => l.logDate)).size;
+            const avgKcal =
+              activeDays > 0
+                ? Math.round(last7Logs.reduce((s, l) => s + l.kcal, 0) / activeDays)
+                : 0;
+            const instantCount = logs.filter(
+              (l) =>
+                l.logDate >= sevenDaysAgoStr &&
+                Boolean(l.menuId && menuMap.get(l.menuId)?.isInstantNoodle),
+            ).length;
 
-          openRaporModal({
-            platesCount: logs.length,
-            monthlySavedIdr: monthlySaved,
-            avgKcal,
-            instantCount,
-          });
+            openRaporModal({
+              platesCount: logs.length,
+              monthlySavedIdr: monthlySaved,
+              avgKcal,
+              instantCount,
+            });
+          },
         },
       }),
       content: contentWrap,

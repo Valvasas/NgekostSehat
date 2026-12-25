@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { ArrowRight, Check, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide';
+import { ArrowRight, Check, Eye, EyeOff, Lock, ShieldCheck, Sparkles, Ticket } from 'lucide';
 import {
   isDemoFallbackMode,
   signInAsDemoAdmin,
@@ -73,21 +73,21 @@ function passwordStrengthLabel(pw: string): { label: string; width: string; colo
 function renderCredentialRow(label: string, email: string, password: string): HTMLElement {
   return createEl('div', {
     className:
-      'flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs',
+      'flex flex-col gap-2 rounded-xl border border-[#E4DDD0] bg-[#FAF8F5] px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between',
     children: [
       createEl('div', {
         className: 'min-w-0',
         children: [
           createEl('p', { className: 'font-bold text-slate-900', text: label }),
           createEl('p', {
-            className: 'truncate font-mono text-[11px] text-slate-600',
+            className: 'mt-0.5 break-all font-mono text-[11px] leading-snug text-slate-600',
             text: `${email} / ${password}`,
           }),
         ],
       }),
       createEl('button', {
         className:
-          'ui-tactile inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-[11px] font-bold text-slate-800 hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer',
+          'ui-tactile inline-flex min-h-9 w-full shrink-0 items-center justify-center rounded-lg border border-[#D6CFC2] bg-white px-3 text-[11px] font-bold text-slate-800 hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 sm:w-auto cursor-pointer',
         attrs: { type: 'button', 'aria-label': `Isi form dengan ${label}` },
         text: 'Isi Form',
         on: {
@@ -117,7 +117,7 @@ function renderPage(): void {
   });
 
   const tabBar = createEl('div', {
-    className: 'grid grid-cols-2 rounded-full border border-slate-200 bg-slate-100 p-1',
+    className: 'grid grid-cols-2 rounded-full border border-[#E4DDD0] bg-[#F2EDE4] p-1',
     attrs: { role: 'tablist', 'aria-label': 'Pilih Masuk atau Daftar' },
     children: [
       createEl('button', {
@@ -125,7 +125,7 @@ function renderPage(): void {
           'ui-tactile min-h-10 rounded-full text-sm font-bold cursor-pointer ' +
           (mode === 'login'
             ? 'bg-emerald-700 text-white shadow-sm'
-            : 'text-slate-600 hover:text-slate-900'),
+            : 'text-slate-700 hover:text-slate-900'),
         attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'login') },
         text: 'Masuk',
         on: {
@@ -140,7 +140,7 @@ function renderPage(): void {
           'ui-tactile min-h-10 rounded-full text-sm font-bold cursor-pointer ' +
           (mode === 'register'
             ? 'bg-emerald-700 text-white shadow-sm'
-            : 'text-slate-600 hover:text-slate-900'),
+            : 'text-slate-700 hover:text-slate-900'),
         attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'register') },
         text: 'Daftar',
         on: {
@@ -184,7 +184,7 @@ function renderPage(): void {
           className: 'mt-1.5 space-y-1',
           children: [
             createEl('div', {
-              className: 'h-1.5 w-full overflow-hidden rounded-full bg-slate-200',
+              className: 'h-1.5 w-full overflow-hidden rounded-full bg-[#E4DDD0]',
               children: [strengthBar],
             }),
             strengthText,
@@ -212,7 +212,7 @@ function renderPage(): void {
 
   const togglePasswordBtn = createEl('button', {
     className:
-      'ui-tactile inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer',
+      'ui-tactile inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-900 cursor-pointer',
     attrs: { type: 'button' },
     children: [
       createLucideIcon(showPassword ? EyeOff : Eye, { size: 15 }),
@@ -234,7 +234,7 @@ function renderPage(): void {
 
   const rememberCheckbox = createEl('input', {
     id: 'auth-remember',
-    className: 'h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600',
+    className: 'h-4 w-4 rounded border-[#D6CFC2] text-emerald-700 focus:ring-emerald-700',
     attrs: { type: 'checkbox', checked: rememberMe ? true : undefined },
     on: {
       change: () => {
@@ -331,11 +331,11 @@ function renderPage(): void {
           passwordField.wrapper,
           strengthMeter,
           createEl('div', {
-            className: 'mt-1.5 flex items-center justify-between',
+            className: 'mt-1.5 flex flex-wrap items-center justify-between gap-2',
             children: [
               createEl('label', {
                 className:
-                  'inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer',
+                  'inline-flex min-h-9 items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer',
                 attrs: { for: 'auth-remember' },
                 children: [rememberCheckbox, 'Ingat sesi saya'],
               }),
@@ -391,40 +391,68 @@ function renderPage(): void {
     },
   });
 
-  const judgePanel = createEl('section', {
-    className: 'sketch-card-amber mt-4 space-y-2.5 rounded-2xl bg-amber-50 p-3.5',
+  // Tiket Demo Pass Perforasi (rapi di 360px maupun desktop)
+  const demoPassTicket = createEl('section', {
+    className: 'receipt-ticket-soft mt-5 overflow-hidden rounded-2xl bg-white',
     children: [
       createEl('div', {
-        className: 'flex items-center gap-2 text-xs font-bold text-amber-900',
-        children: [createLucideIcon(Lock, { size: 15 }), COPY.auth.judgeBoxTitle],
-      }),
-      createEl('p', {
-        className: 'text-xs leading-relaxed text-slate-700',
-        text: COPY.auth.judgeBoxDesc,
-      }),
-      createEl('div', {
-        className: 'space-y-1.5',
+        className:
+          'flex items-center justify-between bg-amber-50 px-4 py-2.5 border-b border-[#E4DDD0]',
         children: [
-          renderCredentialRow('Akun Mahasiswa (Raka)', LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD),
-          renderCredentialRow('Akun Admin Verifikator', LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD),
+          createEl('div', {
+            className: 'flex items-center gap-1.5 text-xs font-extrabold text-amber-900',
+            children: [createLucideIcon(Ticket, { size: 15 }), COPY.auth.judgeBoxTitle],
+          }),
+          createEl('span', {
+            className:
+              'inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.06em] text-amber-800',
+            children: [createLucideIcon(Lock, { size: 11 }), 'DEMO PASS'],
+          }),
         ],
       }),
       createEl('div', {
-        className: 'grid gap-2 sm:grid-cols-2',
-        children: [demoStudentBtn, demoAdminBtn],
+        className: 'space-y-3 p-4',
+        children: [
+          createEl('p', {
+            className: 'text-xs leading-relaxed text-slate-600',
+            text: COPY.auth.judgeBoxDesc,
+          }),
+          createEl('div', {
+            className: 'grid gap-2 sm:grid-cols-2',
+            children: [demoStudentBtn, demoAdminBtn],
+          }),
+          createEl('div', {
+            className: 'dashed-receipt-rule space-y-2 pt-3',
+            children: [
+              renderCredentialRow('Akun Mahasiswa (Raka)', LOCAL_DEMO_EMAIL, LOCAL_DEMO_PASSWORD),
+              renderCredentialRow(
+                'Akun Admin Verifikator',
+                LOCAL_ADMIN_EMAIL,
+                LOCAL_ADMIN_PASSWORD,
+              ),
+            ],
+          }),
+        ],
       }),
     ],
   });
 
+  const posterPhotos = [
+    { src: './photos/nasi-telur.webp', label: 'Pagi · 25%' },
+    { src: './photos/ikan-lauk.webp', label: 'Siang · 40%' },
+    { src: './photos/sayur-tumis.webp', label: 'Malam · 35%' },
+  ];
+
+  // Kolom Kiri (lg:col-span-5): Kost Poster Gelap #0F172A + Strip Foto Makanan Nyata
   const desktopBrandPanel = createEl('aside', {
     className:
-      'hidden lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:rounded-3xl lg:bg-slate-900 lg:p-10 lg:text-white',
+      'hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:rounded-3xl lg:border-[1.5px] lg:border-slate-900 lg:bg-slate-900 lg:p-8 lg:text-white',
     children: [
       createEl('a', {
         className: 'inline-flex items-center gap-2.5',
         attrs: { href: './index.html' },
         children: [
-          createSiNasiIllustration(40),
+          createSiNasiIllustration(38),
           createEl('span', {
             className: 'text-xl font-extrabold tracking-tight',
             text: COPY.brand.name,
@@ -432,17 +460,41 @@ function renderPage(): void {
         ],
       }),
       createEl('div', {
+        className: 'space-y-5',
         children: [
-          createEl('p', {
-            className: 'font-hand text-3xl text-amber-400',
-            text: '“Kenyang itu direncanakan.”',
+          createEl('div', {
+            className: 'grid grid-cols-3 gap-2.5',
+            children: posterPhotos.map((p) =>
+              createEl('div', {
+                className: 'overflow-hidden rounded-2xl border border-white/15 bg-white/5',
+                children: [
+                  createEl('img', {
+                    className: 'h-20 w-full object-cover',
+                    attrs: { src: p.src, alt: p.label, loading: 'lazy' },
+                  }),
+                  createEl('p', {
+                    className: 'py-1 text-center text-[10px] font-bold text-slate-200 tabular-nums',
+                    text: p.label,
+                  }),
+                ],
+              }),
+            ),
           }),
-          createEl('h2', {
-            className: 'mt-2 text-3xl font-extrabold leading-tight tracking-tight',
-            text: 'Biar tanggal 28 rasanya tetap kayak tanggal 1.',
+          createEl('div', {
+            children: [
+              createEl('p', {
+                className: 'font-hand text-3xl font-bold text-amber-400',
+                text: '“Kenyang itu direncanakan.”',
+              }),
+              createEl('h2', {
+                className:
+                  'mt-1.5 text-2xl font-extrabold leading-tight tracking-tight xl:text-3xl',
+                text: 'Biar tanggal 28 rasanya tetap kayak tanggal 1.',
+              }),
+            ],
           }),
           createEl('ul', {
-            className: 'mt-6 space-y-3 text-sm text-slate-300',
+            className: 'space-y-2.5 text-xs leading-relaxed text-slate-300',
             children: [
               'Jurnal 90 piring & sisa budget tersimpan rapi dalam satu akun',
               'Rekomendasi 3× makan menyesuaikan isi dompet dan target kalorimu',
@@ -452,7 +504,7 @@ function renderPage(): void {
                 className: 'flex items-start gap-2.5',
                 children: [
                   createLucideIcon(Check, {
-                    size: 17,
+                    size: 16,
                     className: 'mt-0.5 shrink-0 text-emerald-400',
                   }),
                   item,
@@ -463,7 +515,7 @@ function renderPage(): void {
         ],
       }),
       createEl('p', {
-        className: 'border-t border-slate-800 pt-4 text-xs leading-relaxed text-slate-400',
+        className: 'dashed-receipt-rule-dark pt-4 text-xs leading-relaxed text-slate-400',
         text: isDemoFallbackMode()
           ? 'Mode penyimpanan perangkat aktif — akun dan catatan makanmu langsung tersimpan aman di browser ini.'
           : 'Akun tersinkronisasi aman ke cloud.',
@@ -471,32 +523,37 @@ function renderPage(): void {
     ],
   });
 
+  // Kolom Kanan (lg:col-span-7): Kartu Auth Putih Hangat + Tiket Demo Pass
   const authColumn = createEl('div', {
     className:
-      'mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 lg:max-w-none',
+      'warm-card mx-auto flex w-full max-w-md flex-col justify-between rounded-3xl p-5 sm:p-7 lg:col-span-7 lg:max-w-none',
     children: [
-      tabBar,
       createEl('div', {
-        className: 'mt-4',
         children: [
-          createEl('h1', {
-            className: 'text-2xl font-extrabold tracking-tight text-slate-900',
-            text: mode === 'login' ? COPY.auth.title : 'Bikin akun kost baru',
+          tabBar,
+          createEl('div', {
+            className: 'mt-4',
+            children: [
+              createEl('h1', {
+                className: 'text-2xl font-extrabold tracking-tight text-slate-900',
+                text: mode === 'login' ? COPY.auth.title : 'Bikin akun kost baru',
+              }),
+              createEl('p', {
+                className: 'mt-1 text-xs leading-relaxed text-slate-600',
+                text: COPY.auth.subtitle,
+              }),
+            ],
           }),
-          createEl('p', {
-            className: 'mt-1 text-xs leading-relaxed text-slate-600',
-            text: COPY.auth.subtitle,
-          }),
+          formCard,
+          demoPassTicket,
         ],
       }),
-      formCard,
-      judgePanel,
       createEl('div', {
-        className: 'mt-2 text-center',
+        className: 'mt-4 text-center',
         children: [
           createEl('a', {
             className:
-              'inline-flex min-h-9 items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700',
+              'ui-tactile inline-flex min-h-10 items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-800',
             attrs: { href: './index.html' },
             children: ['Kembali ke beranda utama', createLucideIcon(ArrowRight, { size: 14 })],
           }),
@@ -505,13 +562,20 @@ function renderPage(): void {
     ],
   });
 
-  const pageWrap = createEl('div', {
+  const pageWrap = createEl('main', {
     className:
-      'mx-auto grid max-w-5xl gap-7 px-4 py-6 lg:min-h-screen lg:grid-cols-2 lg:items-center lg:px-6',
-    children: [desktopBrandPanel, authColumn],
+      'paper-grain flex min-h-[100dvh] flex-col lg:items-center lg:justify-center lg:px-6 lg:py-10',
+    children: [
+      mobileHeader,
+      createEl('div', {
+        className:
+          'mx-auto grid w-full max-w-5xl items-stretch gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:px-0 lg:py-0',
+        children: [desktopBrandPanel, authColumn],
+      }),
+    ],
   });
 
-  replaceContent(root, [mobileHeader, pageWrap]);
+  replaceContent(root, [pageWrap]);
 }
 
 renderPage();

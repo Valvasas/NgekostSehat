@@ -1,41 +1,47 @@
 @import 'tailwindcss';
 
 /*
- * Token desain resmi NgekosSehat (Style Guide Figma 3:2 — "Soft, Friendly & Sketchy").
- * Dipoles mengikuti prinsip Anti-Slop Design & Emil Kowalski Motion Rules:
- * - Kurva tegas ease-out: cubic-bezier(0.23, 1, 0.32, 1)
- * - Transisi mikro cepat (<200ms), tanpa ease-in yang terasa lambat
- * - Feedback fisik :active scale(0.97) pada setiap kontrol interaktif
+ * Token desain resmi NgekosSehat v3 — "Warm Kost Table & Perforated Market Receipt"
+ * Mengikuti DESIGN.md (VoltAgent/awesome-design-md 9-section standard) & prinsip Anti-Slop:
+ * - Permukaan kertas nasi hangat (#FAF8F5) & krem meja kost (#F2EDE4)
+ * - Kurva tegas ease-out: cubic-bezier(0.23, 1, 0.32, 1), transisi mikro <200ms
+ * - Feedback fisik :active scale(0.97), 3D spatial tilt terkendali (±6deg)
  * - Hormati prefers-reduced-motion secara penuh
  */
 @theme {
-  /* --- Tipografi (Tepat 2 keluarga sesuai aturan Anti-Slop) --- */
+  /* --- Tipografi (Tepat 2 keluarga font lokal via src/lib/fonts.ts) --- */
   --font-sans:
     'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-hand: 'Caveat', cursive;
 
-  /* --- Palet Warna (60-30-10 + Nama Gaya Makanan) --- */
-  --color-putih-nasi: #f8fafc;
+  /* --- Palet Warna Hangat (60-30-10 + Nama Gaya Makanan) --- */
+  --color-putih-nasi: #faf8f5;
+  --color-krem-meja: #f2ede4;
   --color-putih-piring: #ffffff;
+  --color-garis-kertas: #e4ddd0;
+  --color-garis-tegas: #d6cfc2;
   --color-hitam-kecap: #0f172a;
+  --color-abu-arang: #475569;
   --color-hijau-kangkung: #059669;
   --color-hijau-kangkung-tua: #047857;
   --color-kuning-telur-dadar: #f59e0b;
   --color-merah-sambal: #dc2626;
   --color-biru-pantura: #0284c7;
 
-  /* --- Bayangan Sketch (Hard Offset, Tanpa Blur) --- */
+  /* --- Bayangan Sketch & Elevasi (Hard Offset, Tanpa Blur Berlebih) --- */
   --shadow-sketch-press: 2px 3px 0 0 #0f172a;
   --shadow-sketch-press-active: 1px 1px 0 0 #0f172a;
+  --shadow-sketch-ink: 4px 4px 0 0 #0f172a;
   --shadow-sketch-emerald: 4px 4px 0 0 #a7f3d0;
   --shadow-sketch-amber: 4px 4px 0 0 #fde68a;
   --shadow-sketch-sky: 4px 4px 0 0 #bae6fd;
   --shadow-sketch-rose: 4px 4px 0 0 #fecdd3;
+  --shadow-warm-card: 0 2px 0 0 #e4ddd0;
 }
 
 :root {
   --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
-  --dur-micro: 140ms;
+  --dur-micro: 145ms;
   --dur-press: 75ms;
   --dur-panel: 200ms;
 }
@@ -47,10 +53,13 @@
     color: var(--color-hitam-kecap);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     overflow-x: hidden;
+    background-color: var(--color-putih-nasi);
+    color: var(--color-hitam-kecap);
   }
 
   :focus-visible {
@@ -59,7 +68,24 @@
   }
 }
 
-/* --- Primitif Sketchy --- */
+/* --- Tekstur Kertas Meja Kost Halus (Anti-Slop, Non-Grid) --- */
+.paper-grain {
+  background-color: var(--color-putih-nasi);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.045) 0.85px, transparent 0.85px);
+  background-size: 18px 18px;
+}
+
+.oat-surface {
+  background-color: var(--color-krem-meja);
+  border-color: var(--color-garis-kertas);
+}
+
+/* --- Safe Area Padding untuk BottomNav Smartphone --- */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* --- Primitif Sketchy & Warm Tactile Cards --- */
 .sketch-border {
   border: 1.5px solid #0f172a;
 }
@@ -75,13 +101,18 @@
 }
 
 .sketch-press:hover:not(:disabled) {
-  transform: translate(-0.5px, -0.5px);
+  transform: translate(-0.5px, -1px);
 }
 
 .sketch-press:active:not(:disabled) {
   transform: translate(1px, 2px) scale(0.97);
   box-shadow: var(--shadow-sketch-press-active);
   transition-duration: var(--dur-press);
+}
+
+.sketch-card-ink {
+  border: 1.5px solid #0f172a;
+  box-shadow: var(--shadow-sketch-ink);
 }
 
 .sketch-card-emerald {
@@ -104,17 +135,119 @@
   box-shadow: var(--shadow-sketch-rose);
 }
 
+.warm-card {
+  border: 1px solid var(--color-garis-tegas);
+  background-color: #ffffff;
+  box-shadow: var(--shadow-warm-card);
+  transition:
+    transform var(--dur-micro) var(--ease-out-snappy),
+    border-color var(--dur-micro) var(--ease-out-snappy),
+    box-shadow var(--dur-micro) var(--ease-out-snappy);
+}
+
+.warm-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #0f172a;
+  box-shadow: 0 4px 0 0 #e4ddd0;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Kontrol interaktif taktil (Anti-Slop 8-state) --- */
+/* --- Struk Pasar Perforasi (Tier-1 Focal Artifact) --- */
+.receipt-ticket {
+  position: relative;
+  border: 1.5px solid #0f172a;
+  box-shadow: 4px 4px 0 0 #0f172a;
+}
+
+.receipt-ticket-soft {
+  position: relative;
+  border: 1.5px solid #0f172a;
+  box-shadow: 4px 4px 0 0 #e4ddd0;
+}
+
+.receipt-perforation {
+  position: relative;
+  height: 12px;
+  width: 100%;
+  background-image: radial-gradient(circle at 8px 12px, #faf8f5 5.5px, transparent 6px);
+  background-size: 16px 12px;
+  background-repeat: repeat-x;
+}
+
+.receipt-perforation-oat {
+  position: relative;
+  height: 12px;
+  width: 100%;
+  background-image: radial-gradient(circle at 8px 12px, #f2ede4 5.5px, transparent 6px);
+  background-size: 16px 12px;
+  background-repeat: repeat-x;
+}
+
+.dashed-receipt-rule {
+  border-top: 1.5px dashed #d6cfc2;
+}
+
+.dashed-receipt-rule-dark {
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.22);
+}
+
+/* --- Sistem 3D Spatial & Piring Keramik --- */
+.perspective-stage {
+  perspective: 1100px;
+}
+
+.card-3d {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 180ms var(--ease-out-snappy);
+  will-change: transform;
+}
+
+.layer-3d-pop {
+  transform: translateZ(18px);
+}
+
+.layer-3d-float {
+  transform: translateZ(28px);
+}
+
+.plate-ceramic-ring {
+  border: 2px solid #0f172a;
+  box-shadow:
+    inset 0 3px 6px rgba(255, 255, 255, 0.85),
+    inset 0 -4px 8px rgba(15, 23, 42, 0.1),
+    0 10px 22px -6px rgba(15, 23, 42, 0.2);
+}
+
+/* --- Frame Modal / Bottom Sheet Rapi (Scrollbar Tidak Memotong Sudut) --- */
+.modal-frame-outer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1.5px solid #0f172a;
+  background-color: #ffffff;
+  box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.35);
+}
+
+.modal-scroll-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d6cfc2 transparent;
+}
+
+/* --- Kontrol Interaktif Taktil (Anti-Slop 8-state) --- */
 .ui-tactile {
   transition:
     transform var(--dur-micro) var(--ease-out-snappy),
     background-color var(--dur-micro) var(--ease-out-snappy),
     border-color var(--dur-micro) var(--ease-out-snappy),
-    color var(--dur-micro) var(--ease-out-snappy);
+    color var(--dur-micro) var(--ease-out-snappy),
+    box-shadow var(--dur-micro) var(--ease-out-snappy);
 }
 
 .ui-tactile:active:not(:disabled) {
@@ -122,7 +255,7 @@
   transition-duration: var(--dur-press);
 }
 
-/* --- Selotip miring khas kartu cerita & karakter Figma --- */
+/* --- Selotip Miring Khas Kartu Cerita & Karakter --- */
 .washi-tape {
   position: absolute;
   top: -10px;
@@ -279,7 +412,7 @@
   animation: toastIn 160ms var(--ease-out-snappy) both;
 }
 
-/* Reveal sekali saat section masuk viewport (landing page presentation flow) */
+/* Reveal sekali saat section masuk viewport */
 .reveal-on-scroll {
   opacity: 0;
   transform: translateY(12px);
@@ -297,6 +430,12 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .card-3d,
+  .layer-3d-pop,
+  .layer-3d-float {
+    transform: none !important;
   }
 
   .reveal-on-scroll {
